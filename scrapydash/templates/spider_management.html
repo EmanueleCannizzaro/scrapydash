@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Spider Management - ScrapyDash</title>
+    
+    <!-- CSS Dependencies -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --sidebar-width: 280px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            z-index: 1000;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .sidebar-menu {
+            padding: 20px 0;
+        }
+
+        .sidebar-menu .menu-item {
+            display: block;
+            padding: 12px 20px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+
+        .sidebar-menu .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding-left: 30px;
+        }
+
+        .sidebar-menu .menu-item.active {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .header .breadcrumb {
+            margin: 5px 0 0 0;
+            background: none;
+            padding: 0;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-card .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card.primary .stat-value { color: var(--primary-color); }
+        .stat-card.success .stat-value { color: var(--success-color); }
+        .stat-card.warning .stat-value { color: var(--warning-color); }
+        .stat-card.danger .stat-value { color: var(--danger-color); }
+
+        .content-section {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .section-header {
+            padding: 20px;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+        }
+
+        .section-header h3 {
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        .section-content {
+            padding: 20px;
+        }
+
+        .search-filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .spider-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .spider-card {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            background: white;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .spider-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: var(--secondary-color);
+        }
+
+        .spider-card .spider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .spider-card .spider-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        .spider-card .spider-status {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .spider-status.active { background: #d1ecf1; color: #0c5460; }
+        .spider-status.inactive { background: #f8d7da; color: #721c24; }
+        .spider-status.development { background: #fff3cd; color: #856404; }
+
+        .spider-card .spider-meta {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 15px;
+        }
+
+        .spider-card .spider-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .metric .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: block;
+        }
+
+        .metric .metric-label {
+            font-size: 0.7rem;
+            color: #6c757d;
+            text-transform: uppercase;
+        }
+
+        .spider-card .spider-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .btn-spider {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-spider.primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-spider.success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-spider.warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .complexity-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 0.6rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .complexity-simple { background: #d4edda; color: #155724; }
+        .complexity-moderate { background: #fff3cd; color: #856404; }
+        .complexity-complex { background: #f8d7da; color: #721c24; }
+        .complexity-enterprise { background: #e2e3e5; color: #383d41; }
+
+        .health-bar {
+            width: 100%;
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .health-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .health-excellent { background: var(--success-color); }
+        .health-good { background: #28a745; }
+        .health-fair { background: var(--warning-color); }
+        .health-poor { background: var(--danger-color); }
+
+        .modal-lg {
+            max-width: 900px;
+        }
+
+        .performance-chart {
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .search-filters {
+                grid-template-columns: 1fr;
+            }
+            
+            .spider-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .pagination-wrapper {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="bi bi-bug-fill"></i> ScrapyDash</h3>
+            <p class="mb-0">Advanced Spider Management</p>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="#" class="menu-item active" data-section="overview">
+                <i class="bi bi-grid-3x3-gap-fill me-2"></i> Overview
+            </a>
+            <a href="#" class="menu-item" data-section="discovery">
+                <i class="bi bi-search me-2"></i> Spider Discovery
+            </a>
+            <a href="#" class="menu-item" data-section="templates">
+                <i class="bi bi-file-earmark-code me-2"></i> Templates
+            </a>
+            <a href="#" class="menu-item" data-section="batch">
+                <i class="bi bi-layers me-2"></i> Batch Operations
+            </a>
+            <a href="#" class="menu-item" data-section="analytics">
+                <i class="bi bi-graph-up me-2"></i> Analytics
+            </a>
+            <a href="#" class="menu-item" data-section="settings">
+                <i class="bi bi-gear me-2"></i> Settings
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="bi bi-bug-fill"></i> Advanced Spider Management</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Spider Management</li>
+                </ol>
+            </nav>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-cards" id="statsCards">
+            <div class="stat-card primary">
+                <div class="stat-value" id="totalSpiders">-</div>
+                <div class="stat-label">Total Spiders</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-value" id="activeSpiders">-</div>
+                <div class="stat-label">Active Spiders</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-value" id="totalProjects">-</div>
+                <div class="stat-label">Projects</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-value" id="healthIssues">-</div>
+                <div class="stat-label">Health Issues</div>
+            </div>
+        </div>
+
+        <!-- Overview Section -->
+        <div class="content-section" id="overviewSection">
+            <div class="section-header">
+                <h3><i class="bi bi-grid-3x3-gap-fill"></i> Spider Overview</h3>
+                <div>
+                    <button class="btn btn-primary me-2" onclick="discoverSpiders()">
+                        <i class="bi bi-arrow-clockwise"></i> Discover Spiders
+                    </button>
+                    <button class="btn btn-outline-primary" onclick="showAdvancedSearch()">
+                        <i class="bi bi-funnel"></i> Advanced Search
+                    </button>
+                </div>
+            </div>
+            <div class="section-content">
+                <!-- Search and Filters -->
+                <div class="search-filters">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="searchQuery" placeholder="Search spiders...">
+                    </div>
+                    <select class="form-select" id="filterProject">
+                        <option value="">All Projects</option>
+                    </select>
+                    <select class="form-select" id="filterCategory">
+                        <option value="">All Categories</option>
+                        <option value="e_commerce">E-commerce</option>
+                        <option value="news">News</option>
+                        <option value="social_media">Social Media</option>
+                        <option value="real_estate">Real Estate</option>
+                        <option value="job_listings">Job Listings</option>
+                        <option value="api_scraper">API Scraper</option>
+                        <option value="monitoring">Monitoring</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select class="form-select" id="filterComplexity">
+                        <option value="">All Complexity</option>
+                        <option value="simple">Simple</option>
+                        <option value="moderate">Moderate</option>
+                        <option value="complex">Complex</option>
+                        <option value="enterprise">Enterprise</option>
+                    </select>
+                </div>
+
+                <!-- Spider Grid -->
+                <div class="spider-grid" id="spiderGrid">
+                    <div class="loading">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3">Discovering spiders...</p>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-wrapper" id="paginationWrapper" style="display: none;">
+                    <nav>
+                        <ul class="pagination" id="pagination"></ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- Discovery Section -->
+        <div class="content-section" id="discoverySection" style="display: none;">
+            <div class="section-header">
+                <h3><i class="bi bi-search"></i> Spider Discovery</h3>
+                <button class="btn btn-primary" onclick="forceDiscovery()">
+                    <i class="bi bi-arrow-clockwise"></i> Force Refresh
+                </button>
+            </div>
+            <div class="section-content">
+                <div id="discoveryResults">
+                    <p class="text-muted">Click "Force Refresh" to scan all project directories for spiders.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Templates Section -->
+        <div class="content-section" id="templatesSection" style="display: none;">
+            <div class="section-header">
+                <h3><i class="bi bi-file-earmark-code"></i> Spider Templates</h3>
+                <button class="btn btn-success" onclick="createTemplate()">
+                    <i class="bi bi-plus-lg"></i> Create Template
+                </button>
+            </div>
+            <div class="section-content">
+                <div class="row" id="templatesGrid">
+                    <div class="col-12 text-center text-muted">
+                        <i class="bi bi-file-earmark-code" style="font-size: 3rem;"></i>
+                        <p class="mt-3">No templates available. Create your first template to get started.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spider Detail Modal -->
+    <div class="modal fade" id="spiderDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-bug-fill"></i> Spider Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="spiderDetailContent">
+                    <div class="loading">
+                        <div class="spinner-border" role="status"></div>
+                        <p class="mt-3">Loading spider details...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Search Modal -->
+    <div class="modal fade" id="advancedSearchModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-funnel"></i> Advanced Search</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="advancedSearchForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Search Query</label>
+                                <input type="text" class="form-control" name="search_query">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status" multiple>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="development">Development</option>
+                                    <option value="testing">Testing</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Min Success Rate</label>
+                                <input type="range" class="form-range" name="min_success_rate" min="0" max="1" step="0.1">
+                                <div class="d-flex justify-content-between">
+                                    <span>0%</span>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Min Health Score</label>
+                                <input type="range" class="form-range" name="min_health_score" min="0" max="100" step="5">
+                                <div class="d-flex justify-content-between">
+                                    <span>0</span>
+                                    <span>100</span>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="applyAdvancedSearch()">Apply Search</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- JavaScript Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // Global variables
+        let currentSpiders = [];
+        let currentPage = 1;
+        let pageSize = 12;
+        let totalSpiders = 0;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        // Initialize the application
+        async function initializeApp() {
+            setupEventListeners();
+            await loadOverviewStats();
+            await loadSpiders();
+            setupFilters();
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Sidebar navigation
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    switchSection(this.dataset.section);
+                });
+            });
+
+            // Search and filters
+            document.getElementById('searchQuery').addEventListener('input', debounce(filterSpiders, 300));
+            document.getElementById('filterProject').addEventListener('change', filterSpiders);
+            document.getElementById('filterCategory').addEventListener('change', filterSpiders);
+            document.getElementById('filterComplexity').addEventListener('change', filterSpiders);
+        }
+
+        // Switch between sections
+        function switchSection(section) {
+            // Update active menu item
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-section="${section}"]`).classList.add('active');
+
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(sec => {
+                sec.style.display = 'none';
+            });
+
+            // Show selected section
+            const sectionElement = document.getElementById(section + 'Section');
+            if (sectionElement) {
+                sectionElement.style.display = 'block';
+            }
+
+            // Load section-specific data
+            switch (section) {
+                case 'templates':
+                    loadTemplates();
+                    break;
+                case 'discovery':
+                    // Discovery section is loaded on demand
+                    break;
+            }
+        }
+
+        // Load overview statistics
+        async function loadOverviewStats() {
+            try {
+                const response = await fetch('/api/v2/spiders/overview');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const overview = data.data.overview;
+                    document.getElementById('totalSpiders').textContent = overview.total_spiders;
+                    document.getElementById('activeSpiders').textContent = overview.status_distribution.active || 0;
+                    document.getElementById('totalProjects').textContent = overview.total_projects;
+                    
+                    // Calculate health issues (spiders with health score < 80)
+                    document.getElementById('healthIssues').textContent = 0; // Will be calculated when spiders are loaded
+                    
+                    // Populate project filter
+                    const projectFilter = document.getElementById('filterProject');
+                    overview.projects.forEach(project => {
+                        const option = document.createElement('option');
+                        option.value = project;
+                        option.textContent = project;
+                        projectFilter.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading overview stats:', error);
+                showToast('Error loading overview statistics', 'danger');
+            }
+        }
+
+        // Load spiders with pagination
+        async function loadSpiders(page = 1) {
+            const searchQuery = document.getElementById('searchQuery').value;
+            const projectFilter = document.getElementById('filterProject').value;
+            const categoryFilter = document.getElementById('filterCategory').value;
+            const complexityFilter = document.getElementById('filterComplexity').value;
+
+            const params = new URLSearchParams({
+                page: page,
+                page_size: pageSize
+            });
+
+            if (searchQuery) params.append('search_query', searchQuery);
+            if (projectFilter) params.append('project_ids', projectFilter);
+            if (categoryFilter) params.append('categories', categoryFilter);
+            if (complexityFilter) params.append('complexity_levels', complexityFilter);
+
+            try {
+                const response = await fetch(`/api/v2/spiders/search?${params}`);
+                const data = await response.json();
+                
+                if (data.spiders) {
+                    currentSpiders = data.spiders;
+                    totalSpiders = data.total;
+                    currentPage = page;
+                    
+                    displaySpiders(data.spiders);
+                    updatePagination(data);
+                    
+                    showToast(`Loaded ${data.spiders.length} spiders in ${data.search_duration_ms.toFixed(1)}ms`, 'success');
+                } else {
+                    showToast('Error loading spiders', 'danger');
+                }
+            } catch (error) {
+                console.error('Error loading spiders:', error);
+                showToast('Error loading spiders', 'danger');
+                displayError('Failed to load spiders');
+            }
+        }
+
+        // Display spiders in the grid
+        function displaySpiders(spiders) {
+            const grid = document.getElementById('spiderGrid');
+            
+            if (spiders.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-12 text-center text-muted">
+                        <i class="bi bi-search" style="font-size: 3rem;"></i>
+                        <p class="mt-3">No spiders found matching your criteria.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = spiders.map(spider => createSpiderCard(spider)).join('');
+        }
+
+        // Create spider card HTML
+        function createSpiderCard(spider) {
+            const complexity = spider.complexity || 'simple';
+            const category = spider.category || 'other';
+            const status = spider.status || 'active';
+            const metrics = spider.metrics || {};
+            
+            const healthScore = metrics.health_score || 100;
+            const successRate = (metrics.success_rate || 0) * 100;
+            const lastRun = spider.last_run_at ? new Date(spider.last_run_at).toLocaleDateString() : 'Never';
+            
+            const healthClass = healthScore >= 90 ? 'health-excellent' : 
+                               healthScore >= 70 ? 'health-good' : 
+                               healthScore >= 50 ? 'health-fair' : 'health-poor';
+
+            return `
+                <div class="spider-card">
+                    <div class="complexity-badge complexity-${complexity}">${complexity}</div>
+                    
+                    <div class="spider-header">
+                        <h5 class="spider-name">${spider.spider_name}</h5>
+                        <span class="spider-status ${status}">${status}</span>
+                    </div>
+                    
+                    <div class="spider-meta">
+                        <i class="bi bi-folder"></i> ${spider.project_name} |
+                        <i class="bi bi-tag"></i> ${category.replace('_', ' ')}
+                        ${spider.description ? `<br><small class="text-muted">${spider.description}</small>` : ''}
+                    </div>
+                    
+                    <div class="health-bar">
+                        <div class="health-fill ${healthClass}" style="width: ${healthScore}%"></div>
+                    </div>
+                    <small class="text-muted">Health Score: ${healthScore.toFixed(1)}%</small>
+                    
+                    <div class="spider-metrics">
+                        <div class="metric">
+                            <span class="metric-value">${successRate.toFixed(1)}%</span>
+                            <span class="metric-label">Success Rate</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-value">${metrics.total_runs || 0}</span>
+                            <span class="metric-label">Total Runs</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-value">${(metrics.avg_runtime_seconds || 0) / 60 | 0}m</span>
+                            <span class="metric-label">Avg Runtime</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-value">${lastRun}</span>
+                            <span class="metric-label">Last Run</span>
+                        </div>
+                    </div>
+                    
+                    <div class="spider-actions">
+                        <button class="btn-spider primary" onclick="viewSpiderDetails('${spider.spider_name}', ${spider.project_id})">
+                            <i class="bi bi-eye"></i> View
+                        </button>
+                        <button class="btn-spider success" onclick="runSpider('${spider.spider_name}', ${spider.project_id})">
+                            <i class="bi bi-play"></i> Run
+                        </button>
+                        <button class="btn-spider warning" onclick="editSpider('${spider.spider_name}', ${spider.project_id})">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update pagination
+        function updatePagination(data) {
+            const wrapper = document.getElementById('paginationWrapper');
+            const pagination = document.getElementById('pagination');
+            
+            if (data.total_pages <= 1) {
+                wrapper.style.display = 'none';
+                return;
+            }
+            
+            wrapper.style.display = 'block';
+            pagination.innerHTML = '';
+            
+            // Previous button
+            if (data.page > 1) {
+                pagination.innerHTML += `
+                    <li class="page-item">
+                        <a class="page-link" href="#" onclick="loadSpiders(${data.page - 1})">Previous</a>
+                    </li>
+                `;
+            }
+            
+            // Page numbers
+            const startPage = Math.max(1, data.page - 2);
+            const endPage = Math.min(data.total_pages, data.page + 2);
+            
+            for (let i = startPage; i <= endPage; i++) {
+                pagination.innerHTML += `
+                    <li class="page-item ${i === data.page ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="loadSpiders(${i})">${i}</a>
+                    </li>
+                `;
+            }
+            
+            // Next button
+            if (data.page < data.total_pages) {
+                pagination.innerHTML += `
+                    <li class="page-item">
+                        <a class="page-link" href="#" onclick="loadSpiders(${data.page + 1})">Next</a>
+                    </li>
+                `;
+            }
+        }
+
+        // Filter spiders
+        async function filterSpiders() {
+            await loadSpiders(1);
+        }
+
+        // Discover spiders
+        async function discoverSpiders() {
+            try {
+                const response = await fetch('/api/v2/spiders/discover', {
+                    method: 'GET'
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showToast(data.message, 'success');
+                    await loadSpiders();
+                } else {
+                    showToast('Error discovering spiders', 'danger');
+                }
+            } catch (error) {
+                console.error('Error discovering spiders:', error);
+                showToast('Error discovering spiders', 'danger');
+            }
+        }
+
+        // Force discovery
+        async function forceDiscovery() {
+            try {
+                const response = await fetch('/api/v2/spiders/discover?force_refresh=true', {
+                    method: 'GET'
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showToast(data.message, 'success');
+                    document.getElementById('discoveryResults').innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i>
+                            Spider discovery initiated in background. This may take a few minutes.
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error forcing discovery:', error);
+                showToast('Error forcing discovery', 'danger');
+            }
+        }
+
+        // View spider details
+        async function viewSpiderDetails(spiderName, projectId) {
+            const modal = new bootstrap.Modal(document.getElementById('spiderDetailModal'));
+            const content = document.getElementById('spiderDetailContent');
+            
+            modal.show();
+            content.innerHTML = `
+                <div class="loading">
+                    <div class="spinner-border" role="status"></div>
+                    <p class="mt-3">Loading spider details...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`/api/v2/spiders/${spiderName}/profile?project_id=${projectId}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const profile = data.data.profile;
+                    content.innerHTML = createSpiderDetailView(profile);
+                } else {
+                    content.innerHTML = '<div class="alert alert-danger">Failed to load spider details</div>';
+                }
+            } catch (error) {
+                console.error('Error loading spider details:', error);
+                content.innerHTML = '<div class="alert alert-danger">Error loading spider details</div>';
+            }
+        }
+
+        // Create spider detail view
+        function createSpiderDetailView(profile) {
+            const metrics = profile.metrics || {};
+            const config = profile.configuration || {};
+            
+            return `
+                <div class="row">
+                    <div class="col-md-8">
+                        <h4>${profile.spider_name}</h4>
+                        <p class="text-muted">${profile.description || 'No description available'}</p>
+                        
+                        <h5 class="mt-4">Configuration</h5>
+                        <table class="table table-sm">
+                            <tr><td>Project</td><td>${profile.project_name}</td></tr>
+                            <tr><td>Category</td><td>${profile.category || 'Unknown'}</td></tr>
+                            <tr><td>Complexity</td><td>${profile.complexity || 'Unknown'}</td></tr>
+                            <tr><td>Status</td><td><span class="badge bg-secondary">${profile.status}</span></td></tr>
+                            <tr><td>Author</td><td>${profile.author || 'Unknown'}</td></tr>
+                            <tr><td>Version</td><td>${profile.version || 'Unknown'}</td></tr>
+                        </table>
+                        
+                        <h5 class="mt-4">File Information</h5>
+                        <table class="table table-sm">
+                            <tr><td>File Path</td><td><code>${profile.file_path || 'Unknown'}</code></td></tr>
+                            <tr><td>File Size</td><td>${profile.file_size ? (profile.file_size / 1024).toFixed(1) + ' KB' : 'Unknown'}</td></tr>
+                            <tr><td>Last Modified</td><td>${profile.last_modified ? new Date(profile.last_modified).toLocaleString() : 'Unknown'}</td></tr>
+                        </table>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Performance Metrics</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Health Score</label>
+                                    <div class="progress">
+                                        <div class="progress-bar ${metrics.health_score >= 80 ? 'bg-success' : metrics.health_score >= 60 ? 'bg-warning' : 'bg-danger'}" 
+                                             style="width: ${metrics.health_score || 0}%"></div>
+                                    </div>
+                                    <small class="text-muted">${(metrics.health_score || 0).toFixed(1)}%</small>
+                                </div>
+                                
+                                <table class="table table-sm">
+                                    <tr><td>Total Runs</td><td>${metrics.total_runs || 0}</td></tr>
+                                    <tr><td>Success Rate</td><td>${((metrics.success_rate || 0) * 100).toFixed(1)}%</td></tr>
+                                    <tr><td>Error Rate</td><td>${((metrics.error_rate || 0) * 100).toFixed(1)}%</td></tr>
+                                    <tr><td>Avg Runtime</td><td>${Math.round((metrics.avg_runtime_seconds || 0) / 60)}m</td></tr>
+                                    <tr><td>Last Run</td><td>${metrics.last_run_at ? new Date(metrics.last_run_at).toLocaleDateString() : 'Never'}</td></tr>
+                                </table>
+                                
+                                ${metrics.issues && metrics.issues.length > 0 ? `
+                                    <div class="mt-3">
+                                        <h6>Issues</h6>
+                                        <ul class="list-unstyled">
+                                            ${metrics.issues.map(issue => `<li><i class="bi bi-exclamation-triangle text-warning"></i> ${issue}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load templates
+        async function loadTemplates() {
+            try {
+                const response = await fetch('/api/v2/spiders/templates');
+                const data = await response.json();
+                
+                const grid = document.getElementById('templatesGrid');
+                
+                if (data.status === 'success' && data.data.templates.length > 0) {
+                    grid.innerHTML = data.data.templates.map(template => `
+                        <div class="col-md-4 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">${template.name}</h5>
+                                    <p class="card-text">${template.description}</p>
+                                    <div class="mb-2">
+                                        <span class="badge bg-primary">${template.category.replace('_', ' ')}</span>
+                                        <span class="badge bg-secondary">${template.complexity}</span>
+                                    </div>
+                                    <button class="btn btn-primary btn-sm" onclick="useTemplate(${template.id})">
+                                        <i class="bi bi-download"></i> Use Template
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    grid.innerHTML = `
+                        <div class="col-12 text-center text-muted">
+                            <i class="bi bi-file-earmark-code" style="font-size: 3rem;"></i>
+                            <p class="mt-3">No templates available.</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading templates:', error);
+                showToast('Error loading templates', 'danger');
+            }
+        }
+
+        // Utility functions
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toastId = 'toast-' + Date.now();
+            
+            const toast = document.createElement('div');
+            toast.id = toastId;
+            toast.className = `toast align-items-center text-bg-${type} border-0`;
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${message}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            toast.addEventListener('hidden.bs.toast', () => {
+                toast.remove();
+            });
+        }
+
+        function displayError(message) {
+            document.getElementById('spiderGrid').innerHTML = `
+                <div class="col-12 text-center text-muted">
+                    <i class="bi bi-exclamation-triangle" style="font-size: 3rem; color: var(--danger-color);"></i>
+                    <p class="mt-3">${message}</p>
+                </div>
+            `;
+        }
+
+        // Placeholder functions for future implementation
+        function showAdvancedSearch() {
+            const modal = new bootstrap.Modal(document.getElementById('advancedSearchModal'));
+            modal.show();
+        }
+
+        function applyAdvancedSearch() {
+            // Implementation for advanced search
+            showToast('Advanced search applied', 'info');
+        }
+
+        function runSpider(spiderName, projectId) {
+            showToast(`Running spider: ${spiderName}`, 'info');
+        }
+
+        function editSpider(spiderName, projectId) {
+            showToast(`Editing spider: ${spiderName}`, 'info');
+        }
+
+        function createTemplate() {
+            showToast('Create template functionality coming soon', 'info');
+        }
+
+        function useTemplate(templateId) {
+            showToast(`Using template ${templateId}`, 'info');
+        }
+    </script>
+</body>
+</html>

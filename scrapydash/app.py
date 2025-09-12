@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .routers import api, system
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
 from .__version__ import __description__, __version__
@@ -152,6 +153,12 @@ def create_app(test_config=None):
     # Include routers
     app.include_router(api.router, prefix="/api")
     app.include_router(system.router, prefix="/system")
+    app.include_router(enhanced_jobs.router)
+    app.include_router(analytics.router)
+    app.include_router(health.router)
+    app.include_router(websocket.router)
+    app.include_router(cluster_health.router)
+    app.include_router(spider_management.router)
     
     # Root route
     @app.get("/", response_class=HTMLResponse)
@@ -388,6 +395,15 @@ def create_app(test_config=None):
     async def settings_page(request: Request, user=get_current_user_optional):
         """Settings page - redirect to system settings"""
         return RedirectResponse(url="/system/settings/")
+    
+    @app.get("/1/spiders/", response_class=HTMLResponse)
+    async def spider_management_page(request: Request, user=get_current_user_optional):
+        """Advanced spider management page"""
+        return templates.TemplateResponse("spider_management.html", {
+            "request": request,
+            "user": user,
+            "title": "Advanced Spider Management"
+        })
     
     # Health check
     @app.get("/health")
