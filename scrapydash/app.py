@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .routers import api, system
-from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
 from .__version__ import __description__, __version__
@@ -159,6 +159,7 @@ def create_app(test_config=None):
     app.include_router(websocket.router)
     app.include_router(cluster_health.router)
     app.include_router(spider_management.router)
+    app.include_router(dashboard.router)
     
     # Root route
     @app.get("/", response_class=HTMLResponse)
@@ -240,6 +241,8 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
         
         global_context = {
@@ -271,6 +274,8 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
         
         global_context = {
@@ -301,6 +306,8 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
         
         global_context = {
@@ -333,6 +340,8 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
         
         global_context = {
@@ -372,6 +381,8 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
         
         global_context = {
@@ -403,6 +414,15 @@ def create_app(test_config=None):
             "request": request,
             "user": user,
             "title": "Advanced Spider Management"
+        })
+    
+    @app.get("/1/dashboard/", response_class=HTMLResponse)
+    async def job_dashboard_page(request: Request, user=get_current_user_optional):
+        """Job execution dashboard page"""
+        return templates.TemplateResponse("job_dashboard.html", {
+            "request": request,
+            "user": user,
+            "title": "Job Execution Dashboard"
         })
     
     # Health check
