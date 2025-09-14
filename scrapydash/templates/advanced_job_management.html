@@ -1,0 +1,597 @@
+{% extends "base.html" %}
+
+{% block title %}Advanced Job Management{% endblock %}
+
+{% block css %}
+<style>
+.job-management-container {
+    padding: 20px;
+}
+
+.management-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    padding: 20px;
+}
+
+.card-header {
+    border-bottom: 1px solid #e9ecef;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+}
+
+.card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: #333;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 32px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.template-card {
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 15px;
+    background: #f8f9fa;
+}
+
+.template-name {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 8px;
+}
+
+.template-meta {
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 10px;
+}
+
+.template-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 10px;
+}
+
+.tag {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.btn-sm {
+    padding: 4px 12px;
+    font-size: 12px;
+}
+
+.bulk-operations {
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btn-primary {
+    background: #007bff;
+    color: white;
+}
+
+.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn:hover {
+    opacity: 0.9;
+}
+
+.scheduled-jobs-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.scheduled-jobs-table th,
+.scheduled-jobs-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.scheduled-jobs-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+}
+
+.status-badge {
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-scheduled {
+    background: #cce5ff;
+    color: #0066cc;
+}
+
+.status-running {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-failed {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.priority-high {
+    color: #dc3545;
+    font-weight: 600;
+}
+
+.priority-normal {
+    color: #28a745;
+}
+
+.priority-low {
+    color: #6c757d;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="job-management-container">
+    <div class="page-header">
+        <h1>Advanced Job Management</h1>
+        <p>Enterprise-grade job management with templates, bulk operations, and scheduling</p>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ statistics.total_jobs }}</div>
+            <div class="stat-label">Total Jobs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ "%.1f"|format(statistics.success_rate) }}%</div>
+            <div class="stat-label">Success Rate</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ statistics.successful_jobs }}</div>
+            <div class="stat-label">Successful Jobs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ "%.1f"|format(statistics.average_duration_minutes) }}m</div>
+            <div class="stat-label">Avg Duration</div>
+        </div>
+    </div>
+
+    <!-- Bulk Operations Panel -->
+    <div class="management-card">
+        <div class="card-header">
+            <h3 class="card-title">Bulk Operations</h3>
+        </div>
+
+        <div class="bulk-operations">
+            <div class="form-group">
+                <label>Operation Type:</label>
+                <select id="bulkOperationType" class="form-control">
+                    {% for op_type in operation_types %}
+                    <option value="{{ op_type }}">{{ op_type.title() }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Job IDs (comma-separated):</label>
+                <textarea id="bulkJobIds" class="form-control" rows="3" placeholder="Enter job IDs separated by commas"></textarea>
+            </div>
+
+            <button onclick="startBulkOperation()" class="btn btn-warning">Start Bulk Operation</button>
+            <button onclick="checkBulkStatus()" class="btn btn-primary">Check Status</button>
+        </div>
+    </div>
+
+    <!-- Job Templates -->
+    <div class="management-card">
+        <div class="card-header">
+            <h3 class="card-title">Job Templates ({{ templates|length }})</h3>
+            <button onclick="createNewTemplate()" class="btn btn-success">Create New Template</button>
+        </div>
+
+        <div class="template-grid">
+            {% for template in templates %}
+            <div class="template-card">
+                <div class="template-name">{{ template.name }}</div>
+                <div class="template-meta">
+                    {{ template.project }}/{{ template.spider }} •
+                    Priority: <span class="priority-{{ template.priority.value|lower }}">{{ template.priority.value }}</span>
+                </div>
+                <div class="template-description">{{ template.description }}</div>
+
+                {% if template.tags %}
+                <div class="template-tags">
+                    {% for tag in template.tags %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="action-buttons">
+                    <button onclick="useTemplate('{{ template.id }}')" class="btn btn-primary btn-sm">Use Template</button>
+                    <button onclick="editTemplate('{{ template.id }}')" class="btn btn-secondary btn-sm">Edit</button>
+                    <button onclick="scheduleTemplate('{{ template.id }}')" class="btn btn-success btn-sm">Schedule</button>
+                    <button onclick="deleteTemplate('{{ template.id }}')" class="btn btn-danger btn-sm">Delete</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Scheduled Jobs -->
+    <div class="management-card">
+        <div class="card-header">
+            <h3 class="card-title">Scheduled Jobs ({{ scheduled_jobs|length }})</h3>
+            <button onclick="refreshScheduledJobs()" class="btn btn-primary">Refresh</button>
+        </div>
+
+        <table class="scheduled-jobs-table">
+            <thead>
+                <tr>
+                    <th>Job ID</th>
+                    <th>Template</th>
+                    <th>Project/Spider</th>
+                    <th>Scheduled Time</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in scheduled_jobs %}
+                <tr>
+                    <td><code>{{ job.job_id[:8] }}...</code></td>
+                    <td>{{ job.template_id }}</td>
+                    <td>{{ job.project }}/{{ job.spider }}</td>
+                    <td>{{ job.scheduled_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        <span class="priority-{{ job.priority.value|lower }}">
+                            {{ job.priority.value }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ job.status }}">
+                            {{ job.status.title() }}
+                        </span>
+                    </td>
+                    <td>
+                        <button onclick="cancelJob('{{ job.job_id }}')" class="btn btn-danger btn-sm">Cancel</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Job Dependencies -->
+    <div class="management-card">
+        <div class="card-header">
+            <h3 class="card-title">Job Dependencies</h3>
+            <button onclick="createDependency()" class="btn btn-success">Create Dependency</button>
+        </div>
+
+        <div class="form-group">
+            <label>Parent Job ID:</label>
+            <input type="text" id="parentJobId" class="form-control" placeholder="Enter parent job ID">
+        </div>
+
+        <div class="form-group">
+            <label>Child Job ID:</label>
+            <input type="text" id="childJobId" class="form-control" placeholder="Enter child job ID">
+        </div>
+
+        <div class="form-group">
+            <label>Dependency Type:</label>
+            <select id="dependencyType" class="form-control">
+                {% for dep_type in dependency_types %}
+                <option value="{{ dep_type }}">{{ dep_type.title() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Delay (seconds):</label>
+            <input type="number" id="delaySeconds" class="form-control" value="0" min="0">
+        </div>
+
+        <button onclick="createJobDependency()" class="btn btn-success">Create Dependency</button>
+    </div>
+</div>
+
+<!-- Modals and dialogs would go here -->
+
+{% endblock %}
+
+{% block js %}
+<script>
+// Advanced Job Management JavaScript
+
+const API_BASE = '{{ g.api_base_url }}';
+
+// Bulk Operations
+async function startBulkOperation() {
+    const operationType = document.getElementById('bulkOperationType').value;
+    const jobIdsText = document.getElementById('bulkJobIds').value;
+
+    if (!jobIdsText.trim()) {
+        alert('Please enter job IDs');
+        return;
+    }
+
+    const jobIds = jobIdsText.split(',').map(id => id.trim()).filter(id => id);
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/jobs/bulk/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                operation_type: operationType,
+                job_ids: jobIds,
+                options: {}
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(`Bulk operation started: ${result.operation_id}`);
+            localStorage.setItem('lastOperationId', result.operation_id);
+        } else {
+            alert(`Error: ${result.detail}`);
+        }
+    } catch (error) {
+        alert(`Error: ${error.message}`);
+    }
+}
+
+async function checkBulkStatus() {
+    const operationId = localStorage.getItem('lastOperationId');
+    if (!operationId) {
+        alert('No recent operation to check');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/jobs/bulk/${operationId}`);
+        const result = await response.json();
+
+        if (response.ok) {
+            const message = `Operation ${operationId}:
+Status: ${result.status}
+Total Jobs: ${result.total_jobs}
+Successful: ${result.successful_jobs}
+Failed: ${result.failed_jobs}`;
+            alert(message);
+        } else {
+            alert(`Error: ${result.detail}`);
+        }
+    } catch (error) {
+        alert(`Error: ${error.message}`);
+    }
+}
+
+// Template Management
+function createNewTemplate() {
+    // This would open a modal or redirect to template creation form
+    window.location.href = '/1/jobs/templates/create/';
+}
+
+function useTemplate(templateId) {
+    // This would open a job creation form with template pre-filled
+    const scheduleTime = prompt('Enter schedule time (YYYY-MM-DD HH:MM):');
+    if (scheduleTime) {
+        scheduleJobFromTemplate(templateId, scheduleTime);
+    }
+}
+
+async function scheduleJobFromTemplate(templateId, scheduleTime) {
+    try {
+        const response = await fetch(`${API_BASE}/v2/jobs/schedule/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                template_id: templateId,
+                schedule_time: scheduleTime + ':00Z',
+                args_override: {},
+                settings_override: {}
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(`Job scheduled: ${result.job_id}`);
+            refreshScheduledJobs();
+        } else {
+            alert(`Error: ${result.detail}`);
+        }
+    } catch (error) {
+        alert(`Error: ${error.message}`);
+    }
+}
+
+function editTemplate(templateId) {
+    window.location.href = `/1/jobs/templates/edit/${templateId}`;
+}
+
+function scheduleTemplate(templateId) {
+    useTemplate(templateId);
+}
+
+async function deleteTemplate(templateId) {
+    if (!confirm('Are you sure you want to delete this template?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/jobs/templates/${templateId}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            alert('Template deleted successfully');
+            location.reload();
+        } else {
+            const result = await response.json();
+            alert(`Error: ${result.detail}`);
+        }
+    } catch (error) {
+        alert(`Error: ${error.message}`);
+    }
+}
+
+// Scheduled Jobs
+async function refreshScheduledJobs() {
+    location.reload(); // Simple refresh for now
+}
+
+async function cancelJob(jobId) {
+    if (!confirm('Are you sure you want to cancel this job?')) {
+        return;
+    }
+
+    // Implementation would cancel the scheduled job
+    alert(`Job ${jobId} cancellation requested`);
+}
+
+// Job Dependencies
+async function createJobDependency() {
+    const parentJobId = document.getElementById('parentJobId').value;
+    const childJobId = document.getElementById('childJobId').value;
+    const dependencyType = document.getElementById('dependencyType').value;
+    const delaySeconds = document.getElementById('delaySeconds').value;
+
+    if (!parentJobId || !childJobId) {
+        alert('Please enter both parent and child job IDs');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/jobs/dependencies/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                parent_job_id: parentJobId,
+                child_job_id: childJobId,
+                dependency_type: dependencyType,
+                delay_seconds: parseInt(delaySeconds)
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(`Dependency created: ${result.dependency_id}`);
+            // Clear form
+            document.getElementById('parentJobId').value = '';
+            document.getElementById('childJobId').value = '';
+        } else {
+            alert(`Error: ${result.detail}`);
+        }
+    } catch (error) {
+        alert(`Error: ${error.message}`);
+    }
+}
+
+// Real-time updates
+function startRealTimeUpdates() {
+    // This would connect to WebSocket for real-time job status updates
+    console.log('Real-time updates would be implemented here');
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    startRealTimeUpdates();
+});
+</script>
+{% endblock %}

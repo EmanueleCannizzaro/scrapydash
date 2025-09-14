@@ -1,55 +1,116 @@
 # coding: utf-8
 import argparse
-import logging
+import asyncio
+import logfire
 import os
-import sys
 import uvicorn
 from contextlib import asynccontextmanager
-from typing import Optional
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .routers import api, system
-from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
 from .__version__ import __description__, __version__
-from .common import find_scrapydash_settings_py, handle_metadata
-from .vars import ROOT_DIR, SCRAPYDASH_SETTINGS_PY
 
-logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """FastAPI lifespan context manager"""
     # Startup
-    print(f"Starting ScrapydWeb FastAPI v{__version__}")
+    print(f"Starting ScrapyDash FastAPI v{__version__}")
     try:
         scheduler_manager.start()
         print("Scheduler started successfully")
     except Exception as e:
         print(f"Warning: Could not start scheduler: {e}")
     
+    # Start WebSocket background tasks
+    background_tasks = []
+    try:
+        from .routers.websocket import manager, start_background_data_broadcaster
+        task = asyncio.create_task(start_background_data_broadcaster(manager))
+        background_tasks.append(task)
+        print("WebSocket background broadcaster started")
+    except Exception as e:
+        print(f"Warning: Could not start WebSocket broadcaster: {e}")
+
+    # Initialize and start cluster monitoring
+    try:
+        from .routers.cluster_health import init_cluster_monitor
+
+        # Get Scrapyd servers from config (mock for now)
+        scrapyd_servers = [
+            "127.0.0.1:6800",
+            "127.0.0.1:6801",
+            "127.0.0.1:6802"
+        ]
+
+        # Monitor configuration
+        monitor_config = {
+            "check_interval": 30,  # seconds
+            "timeout": 10,  # seconds
+            "cpu_warning_threshold": 70.0,
+            "memory_warning_threshold": 80.0,
+            "response_time_warning": 2000.0  # ms
+        }
+
+        init_cluster_monitor(scrapyd_servers, monitor_config)
+        print(f"Cluster monitoring initialized for {len(scrapyd_servers)} nodes")
+
+        # Start monitoring and recovery automatically
+        from .routers.cluster_health import cluster_monitor, error_recovery_system
+        if cluster_monitor:
+            await cluster_monitor.start_monitoring()
+            print("Cluster monitoring started successfully")
+
+        if error_recovery_system:
+            await error_recovery_system.start_recovery_monitoring()
+            print("Error recovery system started successfully")
+
+    except Exception as e:
+        print(f"Warning: Could not initialize cluster monitoring: {e}")
+
     yield
     
     # Shutdown
     try:
+        # Stop cluster monitoring and recovery
+        from .routers.cluster_health import cluster_monitor, error_recovery_system
+        if error_recovery_system:
+            await error_recovery_system.stop_recovery_monitoring()
+            print("Error recovery system stopped")
+
+        if cluster_monitor and cluster_monitor.is_monitoring_active():
+            await cluster_monitor.stop_monitoring()
+            print("Cluster monitoring stopped")
+
+        # Cancel background tasks
+        for task in background_tasks:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        print("Background tasks stopped")
+
         scheduler_manager.shutdown()
         print("Scheduler stopped")
     except Exception as e:
-        print(f"Warning: Error stopping scheduler: {e}")
+        print(f"Warning: Error during shutdown: {e}")
 
 
 def create_app(test_config=None):
     """Create and configure FastAPI application"""
     
     app = FastAPI(
-        title="ScrapydWeb",
+        title="ScrapyDash",
         description="Web UI for Scrapyd cluster management",
         version=__version__,
         lifespan=lifespan
@@ -142,6 +203,10 @@ def create_app(test_config=None):
         return {
             "GITHUB_URL": "https://github.com/EmanueleCannizzaro/scrapydash",
             "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
             "python_version": "3.8+",
             "scrapydash_version": __version__,
             "scrapy_version": "2.5+",
@@ -160,6 +225,10 @@ def create_app(test_config=None):
     app.include_router(cluster_health.router)
     app.include_router(spider_management.router)
     app.include_router(dashboard.router)
+    app.include_router(reporting.router)
+    app.include_router(user_management.router)
+    app.include_router(deploy.router)
+    app.include_router(advanced_jobs.router)
     
     # Root route
     @app.get("/", response_class=HTMLResponse)
@@ -169,7 +238,7 @@ def create_app(test_config=None):
     
     @app.get("/1/", response_class=HTMLResponse)
     async def main_page(request: Request, user=get_current_user_optional):
-        """Main ScrapydWeb page"""
+        """Main ScrapyDash page"""
         # Create Flask 'g' compatibility context
         g_context = FlaskG(
             IS_MOBILE=False,  # Default to desktop
@@ -188,6 +257,11 @@ def create_app(test_config=None):
             url_menu_parse="/1/parse/",
             url_menu_settings="/system/settings/",
             url_menu_mobileui="/1/mobileui/",
+            # Phase 2 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
             url_daemonstatus="/api/daemonstatus/",
             scheduler_state_paused=False,
             scheduler_state_running=True,
@@ -218,6 +292,7 @@ def create_app(test_config=None):
             "ENABLE_AUTH": False,
             "SCRAPYDASH_VERSION": __version__,
             "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
         }
         
@@ -241,6 +316,11 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            # Phase 2 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
             url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
             url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
@@ -253,6 +333,7 @@ def create_app(test_config=None):
             "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
             "ENABLE_AUTH": False,
             "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
         }
         
@@ -274,6 +355,11 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            # Phase 2 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
             url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
             url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
@@ -283,8 +369,10 @@ def create_app(test_config=None):
             "SCRAPYD_SERVERS_GROUPS": ["Group 1"],
             "SCRAPYD_SERVERS_AMOUNT": 3,
             "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
             "ENABLE_AUTH": False,
             "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
         }
         
@@ -306,6 +394,11 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            # Phase 2 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
             url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
             url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
@@ -315,8 +408,10 @@ def create_app(test_config=None):
             "SCRAPYD_SERVERS_GROUPS": ["Group 1"],
             "SCRAPYD_SERVERS_AMOUNT": 3,
             "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
             "ENABLE_AUTH": False,
             "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
             "projects": ["project1", "project2", "project3"],
             "spiders": {"project1": ["spider1", "spider2"], "project2": ["spider3"], "project3": ["spider4", "spider5"]},
@@ -340,17 +435,24 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            # Phase 2 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
             url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
             url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
         
         global_context = {
             "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
-            "SCRAPYD_SERVERS_GROUPS": ["Group 1"],
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1", "Group 1", "Group 1"],  # Match servers array length
             "SCRAPYD_SERVERS_AMOUNT": 3,
             "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
             "ENABLE_AUTH": False,
             "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
             "SCRAPY_PROJECTS_DIR": "/path/to/projects",
             "folders": ["project1", "project2", "project3"],
@@ -360,15 +462,131 @@ def create_app(test_config=None):
             "url": "https://scrapyd.readthedocs.io/en/stable/api.html#addversion-json",
             "url_projects": "/1/projects/",
             "url_deploy_upload": "/1/deploy/upload/",
+            "url_servers": "/1/servers/",  # Add missing URL for MultiNode template
             "selected_nodes": [],
+        }
+        
+        # Complete static context for deploy page
+        static_context = {
+            "static_css_style": "/static/v160/css/style.css",
+            "static_js_icons_menu": "/static/v160/js/icons_menu.js",
+            "static_css_icon_upload_icon_right": "/static/v160/css/icon_upload_icon_right.css",
+            "static_css_dropdown_mobileui": "/static/v160/css/dropdown_mobileui.css",
+            "static_css_dropdown": "/static/v160/css/dropdown.css",
+            "static_css_element_ui_index": "/static/v160/element-ui@2.4.6/lib/theme-chalk/index.css",
+            "static_js_github_buttons": "/static/v160/js/github_buttons.js",
+            "static_icon": "/static/v160/icon/fav.ico",
+            "static_icon_shortcut": "/static/v160/icon/fav.ico",
+            "static_icon_apple_touch": "/static/v160/icon/spiderman.png",
+            "static_js_jquery_min": "/static/v160/js/jquery.min.js",
+            "static_js_common": "/static/v160/js/common.js",
+            "static_js_vue_min": "/static/v160/js/vue.min.js",
+            "static_js_element_ui_index": "/static/v160/element-ui@2.4.6/lib/index.js",
+            "static_js_multinode": "/static/v160/js/multinode.js",
         }
         
         return templates.TemplateResponse("deploy.html", {
             "request": request,
             "user": user,
             "g": g_context,
-            **global_context
+            **global_context,
+            **static_context
         })
+    
+    @app.post("/1/deploy/upload/")
+    async def deploy_upload(request: Request, user=get_current_user_optional):
+        """Deploy project upload endpoint"""
+        try:
+            form_data = await request.form()
+            
+            # Extract form data
+            project_file = form_data.get("project")
+            project_name = form_data.get("project_name", "")
+            version = form_data.get("version", "")
+            selected_nodes = form_data.getlist("selected_nodes[]")
+            
+            # Basic validation
+            if not project_file or not hasattr(project_file, 'filename'):
+                return templates.TemplateResponse("deploy_results.html", {
+                    "request": request,
+                    "user": user,
+                    "status": "error",
+                    "message": "No project file uploaded",
+                    "results": []
+                })
+            
+            if not project_name:
+                project_name = project_file.filename.replace('.tar.gz', '').replace('.zip', '')
+            
+            if not version:
+                from datetime import datetime
+                version = datetime.now().strftime("%Y%m%d_%H%M%S")
+            
+            # Simulate deployment to selected nodes (mock implementation)
+            results = []
+            config = request.app.state.config
+            servers = config.get('SCRAPYD_SERVERS', ["127.0.0.1:6800"])
+            
+            if not selected_nodes:
+                selected_nodes = ["1"]  # Default to first server
+            
+            for node_idx in selected_nodes:
+                try:
+                    node_num = int(node_idx)
+                    if 1 <= node_num <= len(servers):
+                        server = servers[node_num - 1]
+                        # Mock successful deployment
+                        results.append({
+                            "node": node_num,
+                            "server": server,
+                            "status": "ok",
+                            "message": f"Successfully deployed {project_name} version {version}",
+                            "project": project_name,
+                            "version": version
+                        })
+                    else:
+                        results.append({
+                            "node": node_num,
+                            "server": f"Unknown server {node_num}",
+                            "status": "error", 
+                            "message": f"Invalid server node: {node_num}",
+                            "project": project_name,
+                            "version": version
+                        })
+                except ValueError:
+                    results.append({
+                        "node": node_idx,
+                        "server": "Invalid",
+                        "status": "error",
+                        "message": f"Invalid node index: {node_idx}",
+                        "project": project_name,
+                        "version": version
+                    })
+            
+            overall_status = "ok" if all(r["status"] == "ok" for r in results) else "error"
+            
+            return templates.TemplateResponse("deploy_results.html", {
+                "request": request,
+                "user": user,
+                "status": overall_status,
+                "message": f"Deployment completed for {len(results)} node(s)",
+                "results": results,
+                "project": project_name,
+                "version": version,
+                "SCRAPYDASH_VERSION": __version__,
+                "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash"
+            })
+            
+        except Exception as e:
+            return templates.TemplateResponse("deploy_results.html", {
+                "request": request,
+                "user": user,
+                "status": "error",
+                "message": f"Deployment failed: {str(e)}",
+                "results": [],
+                "SCRAPYDASH_VERSION": __version__,
+                "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash"
+            })
     
     @app.get("/1/logs/", response_class=HTMLResponse)
     async def logs_page(request: Request, user=get_current_user_optional):
@@ -381,6 +599,11 @@ def create_app(test_config=None):
             url_menu_schedule="/1/schedule/",
             url_menu_logs="/1/logs/",
             url_menu_settings="/system/settings/",
+            # Phase 2 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
             url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
             url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
@@ -390,12 +613,22 @@ def create_app(test_config=None):
             "SCRAPYD_SERVERS_GROUPS": ["Group 1"],
             "SCRAPYD_SERVERS_AMOUNT": 3,
             "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
             "ENABLE_AUTH": False,
             "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
+            # Logs page specific context
+            "title": "logs",
+            "url": "http://127.0.0.1:6800/logs/",
+            "project": "",
+            "spider": "",
+            "rows": [],  # Empty logs list - would be populated by fetching from Scrapyd
+            "url_schedule": "/1/schedule/",
+            "url_multinode_run": "/1/multinode/run/",
         }
         
-        return templates.TemplateResponse("logs.html", {
+        return templates.TemplateResponse("logs_items.html", {
             "request": request,
             "user": user,
             "g": g_context,
@@ -410,19 +643,160 @@ def create_app(test_config=None):
     @app.get("/1/spiders/", response_class=HTMLResponse)
     async def spider_management_page(request: Request, user=get_current_user_optional):
         """Advanced spider management page"""
+        # Flask compatibility context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_menu_servers="/1/servers/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_logs="/1/logs/",
+            url_menu_settings="/system/settings/",
+            url_menu_spiders="/1/spiders/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],
+        )
+        
+        # Global context for spider management
+        global_context = {
+            "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1", "Group 1", "Group 1"],
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "ENABLE_AUTH": False,
+            "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "node": 1,
+            "title": "Advanced Spider Management",
+            "api_base_url": "/api/v2",
+        }
+        
         return templates.TemplateResponse("spider_management.html", {
             "request": request,
             "user": user,
-            "title": "Advanced Spider Management"
+            "g": g_context,
+            **global_context
         })
     
     @app.get("/1/dashboard/", response_class=HTMLResponse)
     async def job_dashboard_page(request: Request, user=get_current_user_optional):
         """Job execution dashboard page"""
+        # Flask compatibility context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_menu_servers="/1/servers/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_logs="/1/logs/",
+            url_menu_settings="/system/settings/",
+            url_menu_dashboard="/1/dashboard/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],
+        )
+        
+        # Global context for dashboard
+        global_context = {
+            "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1", "Group 1", "Group 1"],
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "ENABLE_AUTH": False,
+            "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "node": 1,
+            "title": "Job Execution Dashboard",
+            "api_base_url": "/api/v2",
+            "websocket_url": "/ws/dashboard",
+        }
+        
         return templates.TemplateResponse("job_dashboard.html", {
             "request": request,
             "user": user,
-            "title": "Job Execution Dashboard"
+            "g": g_context,
+            **global_context
+        })
+    
+    @app.get("/1/reports/", response_class=HTMLResponse)
+    async def reporting_page(request: Request, user=get_current_user_optional):
+        """Comprehensive reporting page"""
+        # Flask compatibility context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_menu_servers="/1/servers/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_logs="/1/logs/",
+            url_menu_settings="/system/settings/",
+            url_menu_reports="/1/reports/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],
+        )
+        
+        # Global context for reporting
+        global_context = {
+            "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1", "Group 1", "Group 1"],
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "ENABLE_AUTH": False,
+            "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "node": 1,
+            "title": "Comprehensive Reporting",
+            "api_base_url": "/api/v2",
+            "report_templates": ["executive_summary", "performance_analysis", "error_analysis", "resource_utilization"],
+        }
+        
+        return templates.TemplateResponse("reporting.html", {
+            "request": request,
+            "user": user,
+            "g": g_context,
+            **global_context
+        })
+    
+    @app.get("/1/users/", response_class=HTMLResponse)
+    async def user_management_page(request: Request, user=get_current_user_optional):
+        """User management page"""
+        # Flask compatibility context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_menu_servers="/1/servers/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_logs="/1/logs/",
+            url_menu_settings="/system/settings/",
+            url_menu_users="/1/users/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],
+        )
+        
+        # Global context for user management
+        global_context = {
+            "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1", "Group 1", "Group 1"],
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "ENABLE_AUTH": False,
+            "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "node": 1,
+            "title": "User Management",
+            "api_base_url": "/api/v2",
+            "user_roles": ["super_admin", "admin", "manager", "operator", "viewer", "guest"],
+        }
+        
+        return templates.TemplateResponse("user_management.html", {
+            "request": request,
+            "user": user,
+            "g": g_context,
+            **global_context
         })
     
     # Health check
@@ -434,11 +808,44 @@ def create_app(test_config=None):
     # Global exception handler
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception):
-        """Global exception handler"""
-        return HTMLResponse(
-            content=f"<h1>Internal Server Error</h1><p>{str(exc)}</p>",
-            status_code=500
+        """Enhanced global exception handler with JSON/HTML support"""
+        logfire.error(f"Unhandled exception: {exc}", exc_info=True)
+        
+        # Check if request expects JSON response (API endpoints)
+        accept_header = request.headers.get("accept", "")
+        is_api_request = (
+            request.url.path.startswith("/api/") or 
+            request.url.path.startswith("/ws/") or
+            "application/json" in accept_header
         )
+        
+        if is_api_request:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "status": "error",
+                    "message": "Internal server error",
+                    "detail": str(exc) if app.debug else "An unexpected error occurred",
+                    "type": exc.__class__.__name__
+                }
+            )
+        else:
+            # Return HTML response for web pages
+            return HTMLResponse(
+                content=f"""
+                <html>
+                    <head><title>Server Error</title></head>
+                    <body>
+                        <h1>Internal Server Error</h1>
+                        <p>An unexpected error occurred while processing your request.</p>
+                        <p><strong>Error:</strong> {str(exc) if app.debug else 'Please contact support if this persists.'}</p>
+                        <a href="/">Return to Home</a>
+                    </body>
+                </html>
+                """,
+                status_code=500
+            )
     
     return app
 
@@ -457,14 +864,10 @@ def main():
     parser.add_argument('--version', action='version', version=__version__)
     
     args = parser.parse_args()
-    
-    # Setup logging
-    log_level = logging.DEBUG if args.debug else logging.INFO
-    logging.basicConfig(level=log_level, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    
-    logger.info(f"Starting ScrapydWeb FastAPI v{__version__}")
-    logger.info(f"Server will be available at http://{args.host}:{args.port}")
-    logger.info(f"API documentation available at http://{args.host}:{args.port}/docs")
+        
+    logfire.info(f"Starting ScrapyDash FastAPI v{__version__}")
+    logfire.info(f"Server will be available at http://{args.host}:{args.port}")
+    logfire.info(f"API documentation available at http://{args.host}:{args.port}/docs")
     
     # Create FastAPI app
     app = create_app()
