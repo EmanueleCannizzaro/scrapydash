@@ -1,0 +1,1172 @@
+{% extends "base.html" %}
+
+{% block title %}Advanced Settings Management{% endblock %}
+
+{% block css %}
+<style>
+.settings-container {
+    padding: 20px;
+}
+
+.settings-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    padding: 20px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e9ecef;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+}
+
+.card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: #333;
+}
+
+.settings-tabs {
+    display: flex;
+    border-bottom: 2px solid #e9ecef;
+    margin-bottom: 20px;
+}
+
+.tab-button {
+    padding: 12px 24px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6c757d;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+}
+
+.tab-button.active {
+    color: #007bff;
+    border-bottom-color: #007bff;
+}
+
+.tab-button:hover {
+    color: #007bff;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 20px;
+}
+
+.setting-group {
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 15px;
+    background: #f8f9fa;
+}
+
+.group-title {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 15px;
+    text-transform: capitalize;
+}
+
+.setting-item {
+    margin-bottom: 15px;
+    padding: 10px;
+    background: white;
+    border-radius: 4px;
+    border: 1px solid #dee2e6;
+}
+
+.setting-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.setting-key {
+    font-weight: 600;
+    color: #333;
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 13px;
+}
+
+.setting-badges {
+    display: flex;
+    gap: 4px;
+}
+
+.badge {
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.badge-required {
+    background: #dc3545;
+    color: white;
+}
+
+.badge-sensitive {
+    background: #ffc107;
+    color: #212529;
+}
+
+.badge-category {
+    background: #6c757d;
+    color: white;
+}
+
+.setting-description {
+    font-size: 12px;
+    color: #6c757d;
+    margin-bottom: 8px;
+}
+
+.setting-value {
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 12px;
+    padding: 6px 8px;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 3px;
+    color: #495057;
+    word-break: break-all;
+}
+
+.setting-value.editable {
+    background: white;
+    cursor: text;
+}
+
+.setting-value.sensitive {
+    background: #fff3cd;
+    color: #856404;
+    font-style: italic;
+}
+
+.form-control {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.btn-primary {
+    background: #007bff;
+    color: white;
+}
+
+.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.backup-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.backup-item {
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #f8f9fa;
+}
+
+.backup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.backup-name {
+    font-weight: 600;
+    color: #333;
+}
+
+.backup-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.backup-meta {
+    font-size: 12px;
+    color: #6c757d;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.changes-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.changes-table th,
+.changes-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+    font-size: 12px;
+}
+
+.changes-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+}
+
+.changes-table .key-cell {
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-weight: 600;
+}
+
+.changes-table .value-cell {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: 'Monaco', 'Consolas', monospace;
+}
+
+.alert {
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+.alert-success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.alert-error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.alert-warning {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+}
+
+.modal.show {
+    display: block;
+}
+
+.modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.close-button {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6c757d;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-label {
+    font-weight: 600;
+    margin-bottom: 5px;
+    display: block;
+    color: #333;
+}
+
+.json-editor {
+    min-height: 200px;
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 12px;
+    resize: vertical;
+}
+
+.validation-errors {
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 4px;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+.validation-warnings {
+    background: #fff3cd;
+    border: 1px solid #ffeeba;
+    border-radius: 4px;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+.error-list, .warning-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 12px;
+    opacity: 0.9;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="page-header">
+        <h1>Advanced Settings Management</h1>
+        <p>Live configuration editing, backup management, and environment synchronization</p>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ current_settings|length }}</div>
+            <div class="stat-label">Active Settings</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ categories|length }}</div>
+            <div class="stat-label">Categories</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ backups|length }}</div>
+            <div class="stat-label">Backups</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ recent_changes|length }}</div>
+            <div class="stat-label">Recent Changes</div>
+        </div>
+    </div>
+
+    <!-- Main Settings Interface -->
+    <div class="settings-card">
+        <div class="card-header">
+            <h3 class="card-title">Configuration Management</h3>
+            <div>
+                <button onclick="validateAllSettings()" class="btn btn-primary">Validate Settings</button>
+                <button onclick="showExportModal()" class="btn btn-secondary">Export</button>
+                <button onclick="showImportModal()" class="btn btn-secondary">Import</button>
+            </div>
+        </div>
+
+        <div class="settings-tabs">
+            <button class="tab-button active" onclick="switchTab(this, 'settings-tab')">Settings</button>
+            <button class="tab-button" onclick="switchTab(this, 'backups-tab')">Backups</button>
+            <button class="tab-button" onclick="switchTab(this, 'history-tab')">Change History</button>
+            <button class="tab-button" onclick="switchTab(this, 'environments-tab')">Environments</button>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings-tab" class="tab-content active">
+            <div id="alertContainer"></div>
+
+            <div class="settings-grid">
+                {% for category, setting_keys in categories.items() %}
+                <div class="setting-group">
+                    <div class="group-title">{{ category }}</div>
+                    {% for key in setting_keys %}
+                    {% set setting_value = current_settings.get(key) %}
+                    {% set schema_info = settings_schema.get(key, {}) %}
+                    <div class="setting-item" id="setting-{{ key }}">
+                        <div class="setting-header">
+                            <span class="setting-key">{{ key }}</span>
+                            <div class="setting-badges">
+                                {% if schema_info.get('required') %}
+                                <span class="badge badge-required">Required</span>
+                                {% endif %}
+                                {% if schema_info.get('sensitive') %}
+                                <span class="badge badge-sensitive">Sensitive</span>
+                                {% endif %}
+                                <span class="badge badge-category">{{ category }}</span>
+                            </div>
+                        </div>
+
+                        {% if schema_info.get('description') %}
+                        <div class="setting-description">{{ schema_info.description }}</div>
+                        {% endif %}
+
+                        <div class="setting-value {% if schema_info.get('sensitive') %}sensitive{% else %}editable{% endif %}"
+                             onclick="editSetting('{{ key }}', '{{ schema_info.get('type', 'string') }}')"
+                             data-key="{{ key }}"
+                             data-type="{{ schema_info.get('type', 'string') }}"
+                             data-original="{{ setting_value|tojson }}">
+                            {% if schema_info.get('sensitive') and setting_value == '***HIDDEN***' %}
+                                {{ setting_value }}
+                            {% elif schema_info.get('type') == 'list' %}
+                                {{ setting_value|tojson }}
+                            {% else %}
+                                {{ setting_value }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <button onclick="saveAllChanges()" class="btn btn-success">Save All Changes</button>
+                <button onclick="resetAllChanges()" class="btn btn-warning">Reset Changes</button>
+            </div>
+        </div>
+
+        <!-- Backups Tab -->
+        <div id="backups-tab" class="tab-content">
+            <div class="card-header">
+                <h4>Settings Backups</h4>
+                <button onclick="showCreateBackupModal()" class="btn btn-success">Create Backup</button>
+            </div>
+
+            <div class="backup-list">
+                {% for backup in backups %}
+                <div class="backup-item">
+                    <div class="backup-header">
+                        <span class="backup-name">{{ backup.name }}</span>
+                        <div class="backup-actions">
+                            <button onclick="restoreBackup('{{ backup.id }}')" class="btn btn-primary">Restore</button>
+                            <button onclick="deleteBackup('{{ backup.id }}')" class="btn btn-danger">Delete</button>
+                        </div>
+                    </div>
+
+                    {% if backup.description %}
+                    <div style="font-size: 13px; color: #495057; margin-bottom: 8px;">{{ backup.description }}</div>
+                    {% endif %}
+
+                    <div class="backup-meta">
+                        <span><strong>Created:</strong> {{ backup.created_at }}</span>
+                        <span><strong>By:</strong> {{ backup.created_by }}</span>
+                        <span><strong>Environment:</strong> {{ backup.environment }}</span>
+                        <span><strong>Settings:</strong> {{ backup.settings_count }}</span>
+                        <span><strong>Size:</strong> {{ "%.1f"|format(backup.file_size / 1024) }} KB</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Change History Tab -->
+        <div id="history-tab" class="tab-content">
+            <div class="card-header">
+                <h4>Recent Changes</h4>
+                <button onclick="refreshHistory()" class="btn btn-primary">Refresh</button>
+            </div>
+
+            <table class="changes-table">
+                <thead>
+                    <tr>
+                        <th>Setting</th>
+                        <th>Changed</th>
+                        <th>By</th>
+                        <th>Old Value</th>
+                        <th>New Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for change in recent_changes %}
+                    <tr>
+                        <td class="key-cell">{{ change.setting_key }}</td>
+                        <td>{{ change.changed_at }}</td>
+                        <td>{{ change.changed_by }}</td>
+                        <td class="value-cell" title="{{ change.old_value }}">{{ change.old_value }}</td>
+                        <td class="value-cell" title="{{ change.new_value }}">{{ change.new_value }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Environments Tab -->
+        <div id="environments-tab" class="tab-content">
+            <div class="card-header">
+                <h4>Environment Management</h4>
+                <button onclick="showSyncModal()" class="btn btn-primary">Sync to Environment</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Compare Environments:</label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <select id="sourceEnv" class="form-control" style="flex: 1;">
+                        {% for env in environments %}
+                        <option value="{{ env }}">{{ env.title() }}</option>
+                        {% endfor %}
+                    </select>
+                    <span>→</span>
+                    <select id="targetEnv" class="form-control" style="flex: 1;">
+                        {% for env in environments %}
+                        <option value="{{ env }}">{{ env.title() }}</option>
+                        {% endfor %}
+                    </select>
+                    <button onclick="compareEnvironments()" class="btn btn-primary">Compare</button>
+                </div>
+            </div>
+
+            <div id="envComparisonResult"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Backup Modal -->
+<div id="createBackupModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Create Settings Backup</h3>
+            <button class="close-button" onclick="hideModal('createBackupModal')">&times;</button>
+        </div>
+
+        <form id="backupForm">
+            <div class="form-group">
+                <label class="form-label" for="backupName">Backup Name *</label>
+                <input type="text" id="backupName" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="backupDescription">Description</label>
+                <textarea id="backupDescription" class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="backupEnvironment">Environment</label>
+                <select id="backupEnvironment" class="form-control">
+                    {% for env in environments %}
+                    <option value="{{ env }}">{{ env.title() }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="text-align: right;">
+                <button type="button" onclick="hideModal('createBackupModal')" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-success">Create Backup</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Import Settings Modal -->
+<div id="importModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Import Settings</h3>
+            <button class="close-button" onclick="hideModal('importModal')">&times;</button>
+        </div>
+
+        <form id="importForm">
+            <div class="form-group">
+                <label class="form-label" for="importFormat">Format</label>
+                <select id="importFormat" class="form-control">
+                    {% for format in formats %}
+                    <option value="{{ format }}">{{ format.upper() }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="importData">Settings Data</label>
+                <textarea id="importData" class="form-control json-editor" placeholder="Paste your settings data here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="importMerge" checked>
+                    Merge with existing settings
+                </label>
+            </div>
+
+            <div style="text-align: right;">
+                <button type="button" onclick="hideModal('importModal')" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-success">Import Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Export Settings Modal -->
+<div id="exportModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Export Settings</h3>
+            <button class="close-button" onclick="hideModal('exportModal')">&times;</button>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="exportFormat">Format</label>
+            <select id="exportFormat" class="form-control">
+                {% for format in formats %}
+                <option value="{{ format }}">{{ format.upper() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>
+                <input type="checkbox" id="exportSensitive">
+                Include sensitive settings
+            </label>
+        </div>
+
+        <div style="text-align: right;">
+            <button type="button" onclick="hideModal('exportModal')" class="btn btn-secondary">Cancel</button>
+            <button onclick="exportSettings()" class="btn btn-success">Export & Download</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script>
+// Advanced Settings Management JavaScript
+
+const API_BASE = '{{ g.api_base_url }}';
+let changedSettings = {};
+let originalSettings = {};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    // Store original settings for reset functionality
+    originalSettings = {{ current_settings|tojson }};
+});
+
+// Tab Management
+function switchTab(button, tabId) {
+    // Remove active class from all tabs
+    document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    // Add active class to clicked tab
+    button.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+}
+
+// Settings Management
+function editSetting(key, type) {
+    const settingElement = document.querySelector(`[data-key="${key}"]`);
+    const originalValue = settingElement.getAttribute('data-original');
+
+    let inputHtml = '';
+    let parsedValue;
+
+    try {
+        parsedValue = JSON.parse(originalValue);
+    } catch {
+        parsedValue = originalValue;
+    }
+
+    if (type === 'boolean') {
+        inputHtml = `
+            <select class="form-control" onchange="updateSetting('${key}', this.value, 'boolean')">
+                <option value="true" ${parsedValue ? 'selected' : ''}>True</option>
+                <option value="false" ${!parsedValue ? 'selected' : ''}>False</option>
+            </select>
+        `;
+    } else if (type === 'integer') {
+        inputHtml = `<input type="number" class="form-control" value="${parsedValue}" onchange="updateSetting('${key}', this.value, 'integer')">`;
+    } else if (type === 'list') {
+        inputHtml = `<textarea class="form-control json-editor" onchange="updateSetting('${key}', this.value, 'list')">${JSON.stringify(parsedValue, null, 2)}</textarea>`;
+    } else {
+        inputHtml = `<input type="text" class="form-control" value="${parsedValue}" onchange="updateSetting('${key}', this.value, 'string')">`;
+    }
+
+    settingElement.innerHTML = inputHtml;
+}
+
+function updateSetting(key, value, type) {
+    let processedValue = value;
+
+    try {
+        if (type === 'boolean') {
+            processedValue = value === 'true';
+        } else if (type === 'integer') {
+            processedValue = parseInt(value);
+        } else if (type === 'list') {
+            processedValue = JSON.parse(value);
+        }
+    } catch (error) {
+        showAlert(`Invalid value for ${key}: ${error.message}`, 'error');
+        return;
+    }
+
+    changedSettings[key] = processedValue;
+
+    // Visual indication of change
+    const settingItem = document.getElementById(`setting-${key}`);
+    settingItem.style.borderLeft = '4px solid #ffc107';
+}
+
+async function saveAllChanges() {
+    if (Object.keys(changedSettings).length === 0) {
+        showAlert('No changes to save', 'warning');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/settings/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                settings: changedSettings,
+                environment: 'production',
+                validate: true
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert(`Successfully updated ${Object.keys(changedSettings).length} settings`, 'success');
+            changedSettings = {};
+
+            // Remove change indicators
+            document.querySelectorAll('.setting-item').forEach(item => {
+                item.style.borderLeft = 'none';
+            });
+
+            if (result.warnings && result.warnings.length > 0) {
+                showAlert(`Warnings: ${result.warnings.join(', ')}`, 'warning');
+            }
+        } else {
+            if (result.detail && result.detail.errors) {
+                showValidationErrors(result.detail.errors, result.detail.warnings);
+            } else {
+                showAlert(`Error: ${result.detail}`, 'error');
+            }
+        }
+    } catch (error) {
+        showAlert(`Error saving settings: ${error.message}`, 'error');
+    }
+}
+
+function resetAllChanges() {
+    changedSettings = {};
+
+    // Reset all setting values to original
+    document.querySelectorAll('.setting-item').forEach(item => {
+        item.style.borderLeft = 'none';
+        const key = item.id.replace('setting-', '');
+        const settingElement = item.querySelector('.setting-value');
+        const originalValue = settingElement.getAttribute('data-original');
+
+        // Reset display value
+        try {
+            const parsedValue = JSON.parse(originalValue);
+            if (Array.isArray(parsedValue)) {
+                settingElement.textContent = JSON.stringify(parsedValue);
+            } else {
+                settingElement.textContent = parsedValue;
+            }
+        } catch {
+            settingElement.textContent = originalValue;
+        }
+    });
+
+    showAlert('All changes reset', 'success');
+}
+
+async function validateAllSettings() {
+    try {
+        const allSettings = { ...originalSettings, ...changedSettings };
+
+        const response = await fetch(`${API_BASE}/v2/settings/validate/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(allSettings)
+        });
+
+        const result = await response.json();
+
+        if (result.is_valid) {
+            showAlert('All settings are valid!', 'success');
+        } else {
+            showValidationErrors(result.errors, result.warnings);
+        }
+    } catch (error) {
+        showAlert(`Error validating settings: ${error.message}`, 'error');
+    }
+}
+
+// Backup Management
+function showCreateBackupModal() {
+    document.getElementById('createBackupModal').classList.add('show');
+}
+
+document.getElementById('backupForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const name = document.getElementById('backupName').value;
+    const description = document.getElementById('backupDescription').value;
+    const environment = document.getElementById('backupEnvironment').value;
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/settings/backups/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                name: name,
+                description: description,
+                environment: environment
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert(`Backup created successfully: ${result.backup_id}`, 'success');
+            hideModal('createBackupModal');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showAlert(`Error creating backup: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+});
+
+async function restoreBackup(backupId) {
+    if (!confirm('Are you sure you want to restore this backup? Current settings will be overwritten.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/settings/backups/restore/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                backup_id: backupId,
+                validate: true
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert('Backup restored successfully', 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            if (result.detail && result.detail.errors) {
+                showValidationErrors(result.detail.errors, result.detail.warnings);
+            } else {
+                showAlert(`Error restoring backup: ${result.detail}`, 'error');
+            }
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+}
+
+async function deleteBackup(backupId) {
+    if (!confirm('Are you sure you want to delete this backup? This action cannot be undone.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/settings/backups/${backupId}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            showAlert('Backup deleted successfully', 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            const result = await response.json();
+            showAlert(`Error deleting backup: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Import/Export
+function showImportModal() {
+    document.getElementById('importModal').classList.add('show');
+}
+
+function showExportModal() {
+    document.getElementById('exportModal').classList.add('show');
+}
+
+document.getElementById('importForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const format = document.getElementById('importFormat').value;
+    const data = document.getElementById('importData').value;
+    const merge = document.getElementById('importMerge').checked;
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/settings/import/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                settings_data: data,
+                format: format,
+                merge: merge
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert('Settings imported successfully', 'success');
+            hideModal('importModal');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            if (result.detail && result.detail.errors) {
+                showValidationErrors(result.detail.errors, result.detail.warnings);
+            } else {
+                showAlert(`Error importing settings: ${result.detail}`, 'error');
+            }
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+});
+
+function exportSettings() {
+    const format = document.getElementById('exportFormat').value;
+    const includeSensitive = document.getElementById('exportSensitive').checked;
+
+    const url = `${API_BASE}/v2/settings/export/?format=${format}&include_sensitive=${includeSensitive}`;
+
+    // Trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `scrapydash_settings.${format}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    hideModal('exportModal');
+    showAlert('Settings export started', 'success');
+}
+
+// Environment Management
+async function compareEnvironments() {
+    const sourceEnv = document.getElementById('sourceEnv').value;
+    const targetEnv = document.getElementById('targetEnv').value;
+
+    try {
+        const response = await fetch(`${API_BASE}/v2/settings/environments/${sourceEnv}/diff/${targetEnv}`);
+        const result = await response.json();
+
+        if (response.ok) {
+            const diff = result.differences;
+            const resultHtml = `
+                <h5>Environment Comparison: ${sourceEnv} → ${targetEnv}</h5>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+                    <div class="stat-card">
+                        <div class="stat-value">${diff.added ? diff.added.length : 0}</div>
+                        <div class="stat-label">Added</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${diff.removed ? diff.removed.length : 0}</div>
+                        <div class="stat-label">Removed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${diff.modified ? Object.keys(diff.modified).length : 0}</div>
+                        <div class="stat-label">Modified</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${diff.unchanged || 0}</div>
+                        <div class="stat-label">Unchanged</div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('envComparisonResult').innerHTML = resultHtml;
+        } else {
+            showAlert(`Error comparing environments: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Utility Functions
+function showAlert(message, type = 'info') {
+    const alertContainer = document.getElementById('alertContainer');
+    const alertClass = type === 'error' ? 'alert-error' : type === 'warning' ? 'alert-warning' : 'alert-success';
+
+    alertContainer.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+
+    setTimeout(() => {
+        alertContainer.innerHTML = '';
+    }, 5000);
+}
+
+function showValidationErrors(errors, warnings = []) {
+    let html = '';
+
+    if (errors.length > 0) {
+        html += '<div class="validation-errors"><strong>Validation Errors:</strong><ul class="error-list">';
+        errors.forEach(error => {
+            html += `<li>${error}</li>`;
+        });
+        html += '</ul></div>';
+    }
+
+    if (warnings.length > 0) {
+        html += '<div class="validation-warnings"><strong>Warnings:</strong><ul class="warning-list">';
+        warnings.forEach(warning => {
+            html += `<li>${warning}</li>`;
+        });
+        html += '</ul></div>';
+    }
+
+    document.getElementById('alertContainer').innerHTML = html;
+}
+
+function hideModal(modalId) {
+    document.getElementById(modalId).classList.remove('show');
+}
+
+async function refreshHistory() {
+    location.reload();
+}
+
+// Modal close on outside click
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('show');
+        }
+    });
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.show').forEach(modal => {
+            modal.classList.remove('show');
+        });
+    }
+});
+</script>
+{% endblock %}

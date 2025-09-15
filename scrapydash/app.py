@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .routers import api, system
-from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
 from .__version__ import __description__, __version__
@@ -229,6 +229,7 @@ def create_app(test_config=None):
     app.include_router(user_management.router)
     app.include_router(deploy.router)
     app.include_router(advanced_jobs.router)
+    app.include_router(advanced_settings.router)
     
     # Root route
     @app.get("/", response_class=HTMLResponse)
