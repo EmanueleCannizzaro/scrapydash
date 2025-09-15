@@ -1,0 +1,1077 @@
+{% extends "base.html" %}
+
+{% block title %}Enhanced Log Management{% endblock %}
+
+{% block css %}
+<style>
+.logs-container {
+    padding: 20px;
+}
+
+.logs-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    padding: 20px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e9ecef;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+}
+
+.card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: #333;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.logs-tabs {
+    display: flex;
+    border-bottom: 2px solid #e9ecef;
+    margin-bottom: 20px;
+}
+
+.tab-button {
+    padding: 12px 24px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6c757d;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+}
+
+.tab-button.active {
+    color: #007bff;
+    border-bottom-color: #007bff;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.search-controls {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.search-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.form-group {
+    margin-bottom: 10px;
+}
+
+.form-label {
+    font-weight: 600;
+    margin-bottom: 5px;
+    display: block;
+    color: #333;
+    font-size: 12px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.btn-primary { background: #007bff; color: white; }
+.btn-success { background: #28a745; color: white; }
+.btn-warning { background: #ffc107; color: #212529; }
+.btn-danger { background: #dc3545; color: white; }
+.btn-secondary { background: #6c757d; color: white; }
+
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.logs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.logs-table th,
+.logs-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.logs-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.logs-table tbody {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.log-level {
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.level-debug { background: #d1ecf1; color: #0c5460; }
+.level-info { background: #d4edda; color: #155724; }
+.level-warning { background: #fff3cd; color: #856404; }
+.level-error { background: #f8d7da; color: #721c24; }
+.level-critical { background: #dc3545; color: white; }
+
+.log-source {
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.source-spider { background: #e3f2fd; color: #1976d2; }
+.source-scrapyd { background: #fff3e0; color: #f57c00; }
+.source-system { background: #f3e5f5; color: #7b1fa2; }
+.source-application { background: #e8f5e8; color: #388e3c; }
+
+.log-message {
+    max-width: 400px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 11px;
+}
+
+.log-message.expanded {
+    white-space: normal;
+    max-width: none;
+}
+
+.log-row:hover {
+    background: #f8f9fa;
+}
+
+.real-time-indicator {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.real-time-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #dc3545;
+    margin-right: 6px;
+    animation: blink 1s infinite;
+}
+
+.real-time-dot.connected {
+    background: #28a745;
+}
+
+@keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0.3; }
+}
+
+.aggregation-status {
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+}
+
+.status-item {
+    text-align: center;
+}
+
+.status-value {
+    font-size: 20px;
+    font-weight: bold;
+    color: #333;
+}
+
+.status-label {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.error-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.error-item {
+    border: 1px solid #f8d7da;
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: #fff5f5;
+}
+
+.error-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.error-message {
+    font-size: 12px;
+    font-family: 'Monaco', 'Consolas', monospace;
+    color: #721c24;
+}
+
+.error-meta {
+    font-size: 11px;
+    color: #6c757d;
+}
+
+.error-count {
+    background: #dc3545;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+}
+
+.modal.show {
+    display: block;
+}
+
+.modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.close-button {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6c757d;
+}
+
+.alert {
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+.alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+.alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+.alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+
+.json-editor {
+    min-height: 150px;
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 12px;
+    resize: vertical;
+}
+
+#realTimeLogs {
+    max-height: 500px;
+    overflow-y: auto;
+    background: #000;
+    color: #fff;
+    padding: 15px;
+    border-radius: 4px;
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.log-line {
+    margin-bottom: 2px;
+    word-wrap: break-word;
+}
+
+.log-line-debug { color: #6c757d; }
+.log-line-info { color: #17a2b8; }
+.log-line-warning { color: #ffc107; }
+.log-line-error { color: #dc3545; }
+.log-line-critical { color: #ff0000; font-weight: bold; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="logs-container">
+    <div class="page-header">
+        <h1>Enhanced Log Management</h1>
+        <p>Multi-server log aggregation, real-time streaming, and advanced analysis with logfire integration</p>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ "{:,}".format(statistics.total_entries) }}</div>
+            <div class="stat-label">Total Log Entries</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ "{:.1f}".format(statistics.processing_rate) }}/s</div>
+            <div class="stat-label">Processing Rate</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ aggregation_status.memory_entries }}</div>
+            <div class="stat-label">Memory Entries</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ aggregation_status.active_streams }}</div>
+            <div class="stat-label">Active Streams</div>
+        </div>
+    </div>
+
+    <!-- Aggregation Status -->
+    <div class="aggregation-status">
+        <div class="card-header">
+            <h3 class="card-title">Log Aggregation Status</h3>
+            <div>
+                <span class="real-time-indicator">
+                    <span class="real-time-dot {% if aggregation_status.running %}connected{% endif %}"></span>
+                    {% if aggregation_status.running %}Running{% else %}Stopped{% endif %}
+                </span>
+                {% if aggregation_status.running %}
+                    <button onclick="stopAggregation()" class="btn btn-danger">Stop</button>
+                {% else %}
+                    <button onclick="startAggregation()" class="btn btn-success">Start</button>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="status-grid">
+            <div class="status-item">
+                <div class="status-value">{{ aggregation_status.active_streams }}</div>
+                <div class="status-label">Active Streams</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value">{{ aggregation_status.websocket_connections }}</div>
+                <div class="status-label">WebSocket Connections</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value">{{ configured_servers|length }}</div>
+                <div class="status-label">Configured Servers</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value">{{ aggregation_status.memory_entries }}</div>
+                <div class="status-label">Memory Entries</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Log Interface -->
+    <div class="logs-card">
+        <div class="card-header">
+            <h3 class="card-title">Log Analysis & Streaming</h3>
+            <div>
+                <button onclick="showExportModal()" class="btn btn-secondary">Export</button>
+                <button onclick="showArchiveModal()" class="btn btn-secondary">Archive</button>
+                <button onclick="refreshLogs()" class="btn btn-primary">Refresh</button>
+            </div>
+        </div>
+
+        <div class="logs-tabs">
+            <button class="tab-button active" onclick="switchTab(this, 'search-tab')">Log Search</button>
+            <button class="tab-button" onclick="switchTab(this, 'realtime-tab')">Real-Time Stream</button>
+            <button class="tab-button" onclick="switchTab(this, 'statistics-tab')">Statistics</button>
+            <button class="tab-button" onclick="switchTab(this, 'errors-tab')">Top Errors</button>
+        </div>
+
+        <!-- Log Search Tab -->
+        <div id="search-tab" class="tab-content active">
+            <div class="search-controls">
+                <div class="search-row">
+                    <div class="form-group">
+                        <label class="form-label">Search Query</label>
+                        <input type="text" id="searchQuery" class="form-control" placeholder="Enter search terms...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Log Level</label>
+                        <select id="logLevel" class="form-control">
+                            <option value="">All Levels</option>
+                            {% for level in log_levels %}
+                            <option value="{{ level }}">{{ level.title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Server</label>
+                        <select id="serverFilter" class="form-control">
+                            <option value="">All Servers</option>
+                            {% for server in configured_servers %}
+                            <option value="{{ server }}">{{ server }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Source</label>
+                        <select id="sourceFilter" class="form-control">
+                            <option value="">All Sources</option>
+                            {% for source in log_sources %}
+                            <option value="{{ source }}">{{ source.title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="search-row">
+                    <div class="form-group">
+                        <label class="form-label">Start Time</label>
+                        <input type="datetime-local" id="startTime" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">End Time</label>
+                        <input type="datetime-local" id="endTime" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Limit</label>
+                        <select id="limitFilter" class="form-control">
+                            <option value="100">100</option>
+                            <option value="500">500</option>
+                            <option value="1000">1000</option>
+                            <option value="5000">5000</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: end;">
+                        <button onclick="searchLogs()" class="btn btn-primary">Search Logs</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="alertContainer"></div>
+
+            <div style="max-height: 600px; overflow-y: auto;">
+                <table class="logs-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Level</th>
+                            <th>Source</th>
+                            <th>Server</th>
+                            <th>Project/Spider</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                        {% for log in recent_logs %}
+                        <tr class="log-row">
+                            <td style="white-space: nowrap;">{{ log.timestamp }}</td>
+                            <td><span class="log-level level-{{ log.level }}">{{ log.level }}</span></td>
+                            <td><span class="log-source source-{{ log.source }}">{{ log.source }}</span></td>
+                            <td>{{ log.server }}</td>
+                            <td>{{ log.project }}/{{ log.spider }}</td>
+                            <td class="log-message" onclick="toggleMessage(this)" title="{{ log.message }}">{{ log.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Real-Time Stream Tab -->
+        <div id="realtime-tab" class="tab-content">
+            <div class="card-header">
+                <h4>Real-Time Log Stream</h4>
+                <div>
+                    <button id="connectStreamBtn" onclick="connectRealTimeStream()" class="btn btn-success">Connect Stream</button>
+                    <button id="disconnectStreamBtn" onclick="disconnectRealTimeStream()" class="btn btn-danger" style="display: none;">Disconnect</button>
+                    <button onclick="clearRealTimeLogs()" class="btn btn-secondary">Clear</button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label class="form-label">Stream Filter (JSON)</label>
+                <textarea id="streamFilter" class="form-control json-editor" placeholder='{"levels": ["error", "critical"], "servers": ["127.0.0.1:6800"]}'></textarea>
+            </div>
+
+            <div id="realTimeLogs"></div>
+        </div>
+
+        <!-- Statistics Tab -->
+        <div id="statistics-tab" class="tab-content">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ statistics.entries_by_level.get('error', 0) + statistics.entries_by_level.get('critical', 0) }}</div>
+                    <div class="stat-label">Total Errors</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ statistics.entries_by_level.get('warning', 0) }}</div>
+                    <div class="stat-label">Warnings</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ statistics.entries_by_level.get('info', 0) }}</div>
+                    <div class="stat-label">Info Messages</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ statistics.entries_by_level.get('debug', 0) }}</div>
+                    <div class="stat-label">Debug Messages</div>
+                </div>
+            </div>
+
+            <h4>Distribution by Server</h4>
+            <div class="stats-grid">
+                {% for server, count in statistics.entries_by_server.items() %}
+                <div class="stat-card">
+                    <div class="stat-value">{{ count }}</div>
+                    <div class="stat-label">{{ server }}</div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <h4>Distribution by Source</h4>
+            <div class="stats-grid">
+                {% for source, count in statistics.entries_by_source.items() %}
+                <div class="stat-card">
+                    <div class="stat-value">{{ count }}</div>
+                    <div class="stat-label">{{ source.title() }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Top Errors Tab -->
+        <div id="errors-tab" class="tab-content">
+            <div class="error-list">
+                {% for error in statistics.top_errors %}
+                <div class="error-item">
+                    <div class="error-header">
+                        <span class="error-count">{{ error.count }}</span>
+                        <span class="error-meta">{{ error.server }} - {{ error.spider or 'System' }}</span>
+                    </div>
+                    <div class="error-message">{{ error.message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Modal -->
+<div id="exportModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Export Logs</h3>
+            <button class="close-button" onclick="hideModal('exportModal')">&times;</button>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Export Format</label>
+            <select id="exportFormat" class="form-control">
+                {% for format in export_formats %}
+                <option value="{{ format }}">{{ format.upper() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Filter Criteria (JSON)</label>
+            <textarea id="exportFilter" class="form-control json-editor" placeholder='{"limit": 1000, "levels": ["error"]}'></textarea>
+        </div>
+
+        <div style="text-align: right;">
+            <button onclick="hideModal('exportModal')" class="btn btn-secondary">Cancel</button>
+            <button onclick="exportLogs()" class="btn btn-success">Export</button>
+        </div>
+    </div>
+</div>
+
+<!-- Archive Modal -->
+<div id="archiveModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Create Log Archive</h3>
+            <button class="close-button" onclick="hideModal('archiveModal')">&times;</button>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Archive Name</label>
+            <input type="text" id="archiveName" class="form-control" placeholder="Enter archive name...">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Compression Format</label>
+            <select id="archiveFormat" class="form-control">
+                {% for format in archive_formats %}
+                <option value="{{ format }}">{{ format.upper() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Filter Criteria (JSON)</label>
+            <textarea id="archiveFilter" class="form-control json-editor" placeholder='{"start_time": "2024-01-01T00:00:00", "end_time": "2024-01-31T23:59:59"}'></textarea>
+        </div>
+
+        <div style="text-align: right;">
+            <button onclick="hideModal('archiveModal')" class="btn btn-secondary">Cancel</button>
+            <button onclick="createArchive()" class="btn btn-success">Create Archive</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script>
+// Enhanced Log Management JavaScript
+
+const API_BASE = '{{ g.api_base_url }}';
+const WS_BASE = '{{ g.websocket_url }}';
+
+let realTimeSocket = null;
+let isRealTimeConnected = false;
+
+// Tab Management
+function switchTab(button, tabId) {
+    document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    button.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+}
+
+// Log Search
+async function searchLogs() {
+    try {
+        const searchQuery = document.getElementById('searchQuery').value;
+        const logLevel = document.getElementById('logLevel').value;
+        const serverFilter = document.getElementById('serverFilter').value;
+        const sourceFilter = document.getElementById('sourceFilter').value;
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+        const limit = parseInt(document.getElementById('limitFilter').value);
+
+        const filterCriteria = {
+            limit: limit
+        };
+
+        if (searchQuery) filterCriteria.search_query = searchQuery;
+        if (logLevel) filterCriteria.levels = [logLevel];
+        if (serverFilter) filterCriteria.servers = [serverFilter];
+        if (sourceFilter) filterCriteria.sources = [sourceFilter];
+        if (startTime) filterCriteria.start_time = startTime + ':00Z';
+        if (endTime) filterCriteria.end_time = endTime + ':00Z';
+
+        const response = await fetch(`${API_BASE}/v2/logs/search/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(filterCriteria)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            updateLogsTable(result.logs);
+            showAlert(`Found ${result.total_found} log entries`, 'success');
+        } else {
+            showAlert(`Error: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Error searching logs: ${error.message}`, 'error');
+    }
+}
+
+function updateLogsTable(logs) {
+    const tbody = document.getElementById('logsTableBody');
+    tbody.innerHTML = '';
+
+    logs.forEach(log => {
+        const row = document.createElement('tr');
+        row.className = 'log-row';
+        row.innerHTML = `
+            <td style="white-space: nowrap;">${new Date(log.timestamp).toLocaleString()}</td>
+            <td><span class="log-level level-${log.level}">${log.level}</span></td>
+            <td><span class="log-source source-${log.source}">${log.source}</span></td>
+            <td>${log.server}</td>
+            <td>${log.project || 'N/A'}/${log.spider || 'N/A'}</td>
+            <td class="log-message" onclick="toggleMessage(this)" title="${log.message}">${log.message}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function toggleMessage(element) {
+    element.classList.toggle('expanded');
+}
+
+// Real-Time Streaming
+function connectRealTimeStream() {
+    if (realTimeSocket) {
+        realTimeSocket.close();
+    }
+
+    const wsUrl = `${WS_BASE.replace('http', 'ws')}/logs/`;
+    realTimeSocket = new WebSocket(wsUrl);
+
+    realTimeSocket.onopen = function(event) {
+        isRealTimeConnected = true;
+        document.getElementById('connectStreamBtn').style.display = 'none';
+        document.getElementById('disconnectStreamBtn').style.display = 'inline-block';
+
+        // Send subscription with filter
+        const filterText = document.getElementById('streamFilter').value;
+        let filter = {};
+
+        if (filterText.trim()) {
+            try {
+                filter = JSON.parse(filterText);
+            } catch (e) {
+                showAlert('Invalid JSON in stream filter', 'warning');
+            }
+        }
+
+        realTimeSocket.send(JSON.stringify({
+            type: 'subscribe',
+            filter: filter
+        }));
+
+        showAlert('Real-time stream connected', 'success');
+    };
+
+    realTimeSocket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        if (data.type === 'log_entry') {
+            addRealTimeLogEntry(data.data);
+        } else if (data.type === 'error') {
+            showAlert(`Stream error: ${data.message}`, 'error');
+        }
+    };
+
+    realTimeSocket.onclose = function(event) {
+        isRealTimeConnected = false;
+        document.getElementById('connectStreamBtn').style.display = 'inline-block';
+        document.getElementById('disconnectStreamBtn').style.display = 'none';
+        showAlert('Real-time stream disconnected', 'warning');
+    };
+
+    realTimeSocket.onerror = function(error) {
+        showAlert('WebSocket error occurred', 'error');
+    };
+}
+
+function disconnectRealTimeStream() {
+    if (realTimeSocket) {
+        realTimeSocket.close();
+    }
+}
+
+function addRealTimeLogEntry(logEntry) {
+    const container = document.getElementById('realTimeLogs');
+    const logLine = document.createElement('div');
+    logLine.className = `log-line log-line-${logEntry.level}`;
+
+    const timestamp = new Date(logEntry.timestamp).toLocaleTimeString();
+    const server = logEntry.server;
+    const level = logEntry.level.toUpperCase().padEnd(8);
+    const location = logEntry.spider ? `${logEntry.project}/${logEntry.spider}` : (logEntry.project || 'SYSTEM');
+
+    logLine.textContent = `[${timestamp}] ${level} ${server} ${location}: ${logEntry.message}`;
+
+    container.appendChild(logLine);
+
+    // Auto-scroll to bottom
+    container.scrollTop = container.scrollHeight;
+
+    // Keep only last 1000 lines
+    while (container.children.length > 1000) {
+        container.removeChild(container.firstChild);
+    }
+}
+
+function clearRealTimeLogs() {
+    document.getElementById('realTimeLogs').innerHTML = '';
+}
+
+// Export and Archive
+function showExportModal() {
+    document.getElementById('exportModal').classList.add('show');
+}
+
+function showArchiveModal() {
+    document.getElementById('archiveModal').classList.add('show');
+}
+
+async function exportLogs() {
+    try {
+        const format = document.getElementById('exportFormat').value;
+        const filterText = document.getElementById('exportFilter').value;
+
+        let filterCriteria = { limit: 1000 };
+        if (filterText.trim()) {
+            filterCriteria = JSON.parse(filterText);
+        }
+
+        const response = await fetch(`${API_BASE}/v2/logs/export/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                filter_criteria: filterCriteria,
+                format: format
+            })
+        });
+
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `logs_export.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            showAlert('Logs exported successfully', 'success');
+            hideModal('exportModal');
+        } else {
+            const error = await response.json();
+            showAlert(`Export error: ${error.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Export error: ${error.message}`, 'error');
+    }
+}
+
+async function createArchive() {
+    try {
+        const name = document.getElementById('archiveName').value;
+        const format = document.getElementById('archiveFormat').value;
+        const filterText = document.getElementById('archiveFilter').value;
+
+        if (!name) {
+            showAlert('Please enter an archive name', 'warning');
+            return;
+        }
+
+        let filterCriteria = { limit: 10000 };
+        if (filterText.trim()) {
+            filterCriteria = JSON.parse(filterText);
+        }
+
+        const response = await fetch(`${API_BASE}/v2/logs/archives/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                name: name,
+                format: format,
+                filter_criteria: filterCriteria
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert(`Archive created: ${result.entry_count} entries, ${result.compression_ratio} compression`, 'success');
+            hideModal('archiveModal');
+        } else {
+            showAlert(`Archive error: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Archive error: ${error.message}`, 'error');
+    }
+}
+
+// Aggregation Control
+async function startAggregation() {
+    try {
+        const response = await fetch(`${API_BASE}/v2/logs/aggregation/start/`, {
+            method: 'POST'
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert(result.message, 'success');
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            showAlert(`Error: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+}
+
+async function stopAggregation() {
+    try {
+        const response = await fetch(`${API_BASE}/v2/logs/aggregation/stop/`, {
+            method: 'POST'
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            showAlert(result.message, 'success');
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            showAlert(`Error: ${result.detail}`, 'error');
+        }
+    } catch (error) {
+        showAlert(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Utility Functions
+function refreshLogs() {
+    location.reload();
+}
+
+function showAlert(message, type = 'info') {
+    const alertContainer = document.getElementById('alertContainer');
+    const alertClass = type === 'error' ? 'alert-error' : type === 'warning' ? 'alert-warning' : 'alert-success';
+
+    alertContainer.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+
+    setTimeout(() => {
+        alertContainer.innerHTML = '';
+    }, 5000);
+}
+
+function hideModal(modalId) {
+    document.getElementById(modalId).classList.remove('show');
+}
+
+// Modal close on outside click
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('show');
+        }
+    });
+});
+
+// Auto-refresh statistics every minute
+setInterval(async () => {
+    try {
+        const response = await fetch(`${API_BASE}/v2/logs/statistics/`);
+        if (response.ok) {
+            const stats = await response.json();
+            // Update processing rate display
+            document.querySelector('.stat-card .stat-value').textContent =
+                stats.processing_rate.toFixed(1) + '/s';
+        }
+    } catch (error) {
+        console.log('Error updating statistics:', error);
+    }
+}, 60000);
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Enhanced Log Management initialized with logfire integration');
+});
+</script>
+{% endblock %}
