@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .routers import api, system
-from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings, enhanced_logs
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings, enhanced_logs, performance_monitoring
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
 from .__version__ import __description__, __version__
@@ -40,6 +40,30 @@ async def lifespan(app: FastAPI):
         print("WebSocket background broadcaster started")
     except Exception as e:
         print(f"Warning: Could not start WebSocket broadcaster: {e}")
+
+    # Initialize and start advanced analytics pipeline (Phase 4 B1)
+    try:
+        from .services.realtime_analytics_pipeline import analytics_pipeline
+        from .services.metrics_collector import metrics_collector
+
+        # Start the analytics pipeline
+        await analytics_pipeline.start()
+        print("Real-time analytics pipeline started successfully")
+
+        # Connect metrics collector to pipeline
+        analytics_pipeline.metrics_collector = metrics_collector
+
+    except Exception as e:
+        print(f"Warning: Could not start analytics pipeline: {e}")
+
+    # Initialize and start performance monitoring (Phase 4 B2)
+    try:
+        from .services.performance_monitor import performance_monitor
+        await performance_monitor.start_monitoring()
+        print("Enhanced performance monitoring started successfully")
+
+    except Exception as e:
+        print(f"Warning: Could not start performance monitoring: {e}")
 
     # Initialize and start cluster monitoring
     try:
@@ -231,6 +255,7 @@ def create_app(test_config=None):
     app.include_router(advanced_jobs.router)
     app.include_router(advanced_settings.router)
     app.include_router(enhanced_logs.router)
+    app.include_router(performance_monitoring.router)
     
     # Root route
     @app.get("/", response_class=HTMLResponse)
@@ -800,7 +825,61 @@ def create_app(test_config=None):
             "g": g_context,
             **global_context
         })
-    
+
+    @app.get("/1/analytics/", response_class=HTMLResponse)
+    async def analytics_page(request: Request, user=get_current_user_optional):
+        """Advanced Analytics Engine interface"""
+        # Create Flask 'g' compatibility context with Phase 2 context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_jobs_list=[f"/{i}/jobs/" for i in range(1, 6)],
+            url_menu_servers="/1/servers/",
+            url_menu_tasks="/1/tasks/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_nodereports="/1/reports/",
+            url_menu_clusterreports="/1/cluster/reports/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_projects="/1/projects/",
+            url_menu_logs="/1/logs/",
+            url_menu_items="/1/items/",
+            url_menu_sendtext="/1/sendtext/",
+            url_menu_parse="/1/parse/",
+            url_menu_settings="/system/settings/",
+            url_menu_mobileui="/1/mobileui/",
+            # Phase 2 & Phase 4 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
+            url_menu_analytics="/1/analytics/",  # Phase 4 analytics
+            url_daemonstatus="/api/daemonstatus/",
+            scheduler_state_paused=False,
+            scheduler_state_running=True,
+        )
+
+        # Global template context
+        global_context = {
+            **app.state.template_context(),
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "url": "analytics",
+            "title": "Advanced Analytics Engine | ScrapyDash",
+            "api_base_url": "/api/v2",
+            "websocket_url": f"ws://127.0.0.1:5000/ws",
+            "ENABLE_AUTH": False,
+            "static_css_style": "/static/v160/style.css",
+            "static_css_stacktable": "/static/v160/stacktable.css",
+            "static_js_multinode": "/static/v160/multinode.js",
+            "static_js_common": "/static/v160/common.js"
+        }
+
+        return templates.TemplateResponse("analytics.html", {
+            "request": request,
+            "user": user,
+            "g": g_context,
+            **global_context
+        })
+
     # Health check
     @app.get("/health")
     async def health_check():
