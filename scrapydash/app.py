@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .routers import api, system
-from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings, enhanced_logs, performance_monitoring
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings, enhanced_logs, performance_monitoring, data_pipeline
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
 from .__version__ import __description__, __version__
@@ -65,6 +65,15 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"Warning: Could not start performance monitoring: {e}")
 
+    # Initialize and start data processing pipeline (Phase 4 B3)
+    try:
+        from .services.data_pipeline import data_pipeline_processor
+        await data_pipeline_processor.start_processing()
+        print("Advanced data processing pipeline started successfully")
+
+    except Exception as e:
+        print(f"Warning: Could not start data processing pipeline: {e}")
+
     # Initialize and start cluster monitoring
     try:
         from .routers.cluster_health import init_cluster_monitor
@@ -105,6 +114,18 @@ async def lifespan(app: FastAPI):
     
     # Shutdown
     try:
+        # Stop data processing pipeline
+        from .services.data_pipeline import data_pipeline_processor
+        if data_pipeline_processor.is_running:
+            await data_pipeline_processor.stop_processing()
+            print("Data processing pipeline stopped")
+
+        # Stop performance monitoring
+        from .services.performance_monitor import performance_monitor
+        if performance_monitor.is_monitoring:
+            await performance_monitor.stop_monitoring()
+            print("Performance monitoring stopped")
+
         # Stop cluster monitoring and recovery
         from .routers.cluster_health import cluster_monitor, error_recovery_system
         if error_recovery_system:
@@ -256,6 +277,7 @@ def create_app(test_config=None):
     app.include_router(advanced_settings.router)
     app.include_router(enhanced_logs.router)
     app.include_router(performance_monitoring.router)
+    app.include_router(data_pipeline.router)
     
     # Root route
     @app.get("/", response_class=HTMLResponse)
