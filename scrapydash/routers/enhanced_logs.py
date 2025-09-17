@@ -39,7 +39,7 @@ except Exception:
     logger = logging.getLogger(__name__)
     LOGFIRE_ENABLED = False
 
-router = APIRouter()
+router = APIRouter(tags=["Enhanced Logs"])
 templates = Jinja2Templates(directory="scrapydash/templates")
 
 # Global log aggregator instance
