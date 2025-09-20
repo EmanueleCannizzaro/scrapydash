@@ -1,31 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Spider Management - ScrapyDash</title>
-    
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+    <!-- Server-side Configuration -->
+    <script>
+        window.SCRAPYDASH_CONFIG = {
+            version: "{{ SCRAPYDASH_VERSION }}",
+            apiBaseUrl: "{{ api_base_url }}",
+            node: {{ node }},
+            servers: {{ SCRAPYD_SERVERS|tojson }},
+            enableAuth: {{ ENABLE_AUTH|tojson }}
+        };
+    </script>
+
     <!-- CSS Dependencies -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    
-    <style>
-        :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #3498db;
-            --success-color: #27ae60;
-            --warning-color: #f39c12;
-            --danger-color: #e74c3c;
-            --sidebar-width: 280px;
-        }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f8f9fa;
-            margin: 0;
-            padding: 0;
+    <style>
+
+        .main-content {
+            margin-left: 0;
+            padding: 20px;
+            min-height: auto;
         }
 
         .sidebar {
@@ -371,15 +370,16 @@
             z-index: 1050;
         }
     </style>
-</head>
-<body>
+{% endblock %}
+
+{% block content %}
     <!-- Sidebar -->
     <div class="sidebar">
         <div class="sidebar-header">
             <h3><i class="bi bi-bug-fill"></i> ScrapyDash</h3>
             <p class="mb-0">Advanced Spider Management</p>
         </div>
-        
+
         <div class="sidebar-menu">
             <a href="#" class="menu-item active" data-section="overview">
                 <i class="bi bi-grid-3x3-gap-fill me-2"></i> Overview
@@ -604,9 +604,10 @@
 
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
+{% endblock %}
 
-    <!-- JavaScript Dependencies -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_scripts %}
+    <!-- Additional JavaScript Dependencies -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -1138,5 +1139,4 @@
             showToast(`Using template ${templateId}`, 'info');
         }
     </script>
-</body>
-</html>
+{% endblock %}

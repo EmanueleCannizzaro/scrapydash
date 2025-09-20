@@ -1,32 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Job Execution Dashboard - ScrapyDash</title>
-    
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+    <!-- Server-side Configuration -->
+    <script>
+        window.SCRAPYDASH_CONFIG = {
+            version: "{{ SCRAPYDASH_VERSION }}",
+            apiBaseUrl: "{{ api_base_url }}",
+            websocketUrl: "{{ websocket_url }}",
+            node: {{ node }},
+            servers: {{ SCRAPYD_SERVERS|tojson }},
+            refreshInterval: {{ DAEMONSTATUS_REFRESH_INTERVAL }},
+            enableAuth: {{ ENABLE_AUTH|tojson }}
+        };
+    </script>
+
     <!-- CSS Dependencies -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
-    
+
     <style>
+        /* Override base colors for dashboard theme */
         :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #3498db;
-            --success-color: #27ae60;
-            --warning-color: #f39c12;
-            --danger-color: #e74c3c;
-            --info-color: #17a2b8;
-            --dark-color: #343a40;
-            --light-color: #f8f9fa;
-        }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
         }
 
         .dashboard-container {
@@ -538,8 +536,9 @@
             font-weight: 500;
         }
     </style>
-</head>
-<body>
+{% endblock %}
+
+{% block content %}
     <!-- Loading Overlay -->
     <div id="loadingOverlay" class="loading-overlay" style="display: none;">
         <div class="loading-spinner"></div>
@@ -724,9 +723,10 @@
 
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
+{% endblock %}
 
-    <!-- JavaScript Dependencies -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_scripts %}
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script>
@@ -790,7 +790,7 @@
         function initializeWebSocket() {
             try {
                 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-                const wsUrl = `${protocol}//${window.location.host}/ws/dashboard/dashboard`;
+                const wsUrl = `${protocol}//${window.location.host}${window.SCRAPYDASH_CONFIG.websocketUrl}`;
                 
                 websocketConnection = new WebSocket(wsUrl);
                 
@@ -846,7 +846,7 @@
         // Load dashboard data
         async function loadDashboardData() {
             try {
-                const response = await fetch(`/api/v2/dashboard/data?time_range=${currentTimeRange}`);
+                const response = await fetch(`${window.SCRAPYDASH_CONFIG.apiBaseUrl}/dashboard/data?time_range=${currentTimeRange}`);
                 const data = await response.json();
                 
                 if (data) {
@@ -1181,7 +1181,7 @@
         // Export dashboard data
         async function exportDashboard() {
             try {
-                const response = await fetch('/api/v2/dashboard/export', {
+                const response = await fetch(`${window.SCRAPYDASH_CONFIG.apiBaseUrl}/dashboard/export`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -1218,7 +1218,7 @@
         // Refresh node data
         async function refreshNodeData() {
             try {
-                const response = await fetch('/api/v2/dashboard/nodes/performance');
+                const response = await fetch(`${window.SCRAPYDASH_CONFIG.apiBaseUrl}/dashboard/nodes/performance`);
                 const data = await response.json();
                 
                 if (data.status === 'success') {
@@ -1300,5 +1300,4 @@
             container.scrollTop = container.scrollHeight;
         }
     </script>
-</body>
-</html>
+{% endblock %}

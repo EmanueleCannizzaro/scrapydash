@@ -1,0 +1,625 @@
+{% extends 'base.html' %}
+
+{% block title %}Git Integration{% endblock %}
+
+{% block extra_head %}
+    <!-- Vue.js and Element UI -->
+    <script src="{{ url_for('static', filename='js/vue.min.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='element-ui@2.4.6/lib/theme-chalk/index.css') }}">
+    <script src="{{ url_for('static', filename='element-ui@2.4.6/lib/index.js') }}"></script>
+
+    <style>
+        .git-integration-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border-radius: var(--border-radius);
+        }
+
+        .provider-card {
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .provider-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .provider-logo {
+            width: 32px;
+            height: 32px;
+            margin-right: 12px;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .status-connected {
+            background: #f0f9ff;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .status-disconnected {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .repo-item {
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: white;
+        }
+
+        .repo-item:hover {
+            border-color: #3b82f6;
+            background: #f8fafc;
+        }
+
+        .pipeline-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-success { background: #dcfce7; color: #16a34a; }
+        .status-failed { background: #fef2f2; color: #dc2626; }
+        .status-running { background: #dbeafe; color: #2563eb; }
+        .status-pending { background: #f3f4f6; color: #6b7280; }
+
+        .webhook-endpoint {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            color: #1e293b;
+        }
+
+        .integration-stats {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: block;
+        }
+
+        .stat-label {
+            color: var(--secondary-color);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div id="app">
+    <!-- Page Header -->
+    <div class="git-integration-header">
+        <h1 style="margin: 0; font-size: 2rem; font-weight: 300;">
+            <i class="fab fa-git-alt" style="margin-right: 12px;"></i>
+            Git Integration
+        </h1>
+        <p style="margin: 0.5rem 0 0 0; opacity: 0.9;">
+            Connect your Git repositories for automated CI/CD workflows
+        </p>
+    </div>
+
+    <!-- Integration Statistics -->
+    <div class="integration-stats">
+        <el-row :gutter="20">
+            <el-col :span="6">
+                <div class="stat-item">
+                    <span class="stat-number">{{ stats.total_providers }}</span>
+                    <div class="stat-label">Git Providers</div>
+                </div>
+            </el-col>
+            <el-col :span="6">
+                <div class="stat-item">
+                    <span class="stat-number">{{ stats.total_repositories }}</span>
+                    <div class="stat-label">Connected Repos</div>
+                </div>
+            </el-col>
+            <el-col :span="6">
+                <div class="stat-item">
+                    <span class="stat-number">{{ stats.total_deployments }}</span>
+                    <div class="stat-label">Total Deployments</div>
+                </div>
+            </el-col>
+            <el-col :span="6">
+                <div class="stat-item">
+                    <span class="stat-number">{{ stats.webhook_events_today }}</span>
+                    <div class="stat-label">Webhooks Today</div>
+                </div>
+            </el-col>
+        </el-row>
+    </div>
+
+    <!-- Main Content -->
+    <div class="card-modern">
+        <div class="card-body">
+            <el-tabs v-model="activeTab" type="card">
+                <!-- Providers Tab -->
+                <el-tab-pane label="Git Providers" name="providers">
+                    <div style="margin-bottom: 1rem;">
+                        <el-button type="primary" @click="showAddProviderDialog = true">
+                            <i class="el-icon-plus"></i> Add Git Provider
+                        </el-button>
+                        <el-button @click="loadProviders">
+                            <i class="el-icon-refresh"></i> Refresh
+                        </el-button>
+                    </div>
+
+                    <el-row :gutter="20">
+                        <el-col :span="8" v-for="provider in providers" :key="provider.name">
+                            <el-card class="provider-card">
+                                <div slot="header" class="clearfix">
+                                    <span style="display: flex; align-items: center;">
+                                        <img :src="getProviderLogo(provider.provider_type)"
+                                             class="provider-logo" :alt="provider.provider_type">
+                                        <strong>{{ provider.name }}</strong>
+                                    </span>
+                                    <el-dropdown style="float: right;" trigger="click">
+                                        <el-button type="text" size="small">
+                                            <i class="el-icon-more"></i>
+                                        </el-button>
+                                        <el-dropdown-menu slot="dropdown">
+                                            <el-dropdown-item @click.native="testProvider(provider)">
+                                                Test Connection
+                                            </el-dropdown-item>
+                                            <el-dropdown-item @click.native="editProvider(provider)">
+                                                Edit
+                                            </el-dropdown-item>
+                                            <el-dropdown-item @click.native="deleteProvider(provider)" divided>
+                                                Delete
+                                            </el-dropdown-item>
+                                        </el-dropdown-menu>
+                                    </el-dropdown>
+                                </div>
+
+                                <div>
+                                    <p><strong>Type:</strong> {{ provider.provider_type }}</p>
+                                    <p v-if="provider.base_url"><strong>URL:</strong> {{ provider.base_url }}</p>
+                                    <p><strong>Organization:</strong> {{ provider.organization or 'None' }}</p>
+                                    <p>
+                                        <strong>Status:</strong>
+                                        <span :class="provider.enabled ? 'status-connected' : 'status-disconnected'"
+                                              class="status-badge">
+                                            <span v-if="provider.enabled">Connected</span>
+                                            <span v-else>Disconnected</span>
+                                        </span>
+                                    </p>
+                                </div>
+                            </el-card>
+                        </el-col>
+                    </el-row>
+
+                    <div v-if="providers.length === 0" style="text-align: center; padding: 2rem; color: #6b7280;">
+                        <i class="el-icon-connection" style="font-size: 3rem; margin-bottom: 1rem; display: block;"></i>
+                        <p>No Git providers configured</p>
+                        <p style="font-size: 0.875rem;">Add a Git provider to start managing repositories and deployments</p>
+                    </div>
+                </el-tab-pane>
+
+                <!-- Repositories Tab -->
+                <el-tab-pane label="Repositories" name="repositories">
+                    <div style="margin-bottom: 1rem;">
+                        <el-select v-model="selectedProvider" placeholder="Select Provider" style="width: 200px; margin-right: 1rem;">
+                            <el-option v-for="provider in providers" :key="provider.name"
+                                     :label="provider.name" :value="provider.name">
+                            </el-option>
+                        </el-select>
+                        <el-button @click="loadRepositories" :disabled="!selectedProvider">
+                            <i class="el-icon-refresh"></i> Load Repositories
+                        </el-button>
+                        <el-button type="primary" @click="showCloneDialog = true" :disabled="!selectedProvider">
+                            <i class="el-icon-download"></i> Clone Repository
+                        </el-button>
+                    </div>
+
+                    <div v-for="repo in repositories" :key="repo.id" class="repo-item">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h4 style="margin: 0 0 0.5rem 0;">{{ repo.name }}</h4>
+                                <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">{{ repo.description }}</p>
+                                <p style="margin: 0.5rem 0 0 0; font-size: 0.875rem;">
+                                    <span style="margin-right: 1rem;"><strong>Language:</strong> {{ repo.language or 'Unknown' }}</span>
+                                    <span><strong>Default Branch:</strong> {{ repo.default_branch }}</span>
+                                </p>
+                            </div>
+                            <div>
+                                <el-button size="small" @click="cloneRepository(repo)">Clone</el-button>
+                                <el-button size="small" type="primary" @click="setupDeployment(repo)">Setup Deployment</el-button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="repositories.length === 0 && selectedProvider" style="text-align: center; padding: 2rem; color: #6b7280;">
+                        <p>No repositories found</p>
+                    </div>
+                </el-tab-pane>
+
+                <!-- Deployments Tab -->
+                <el-tab-pane label="Deployments" name="deployments">
+                    <div style="margin-bottom: 1rem;">
+                        <el-button type="primary" @click="showDeploymentDialog = true">
+                            <i class="el-icon-rocket"></i> New Deployment
+                        </el-button>
+                        <el-button @click="loadDeployments">
+                            <i class="el-icon-refresh"></i> Refresh
+                        </el-button>
+                    </div>
+
+                    <el-table :data="deployments" stripe>
+                        <el-table-column prop="repository" label="Repository" width="200"></el-table-column>
+                        <el-table-column prop="branch" label="Branch" width="120"></el-table-column>
+                        <el-table-column prop="project_name" label="Project" width="150"></el-table-column>
+                        <el-table-column label="Status" width="120">
+                            <template slot-scope="scope">
+                                <span :class="'status-' + scope.row.status" class="pipeline-status">
+                                    {{ scope.row.status }}
+                                </span>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="started_at" label="Started" width="180">
+                            <template slot-scope="scope">
+                                {{ formatDate(scope.row.started_at) }}
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="Actions">
+                            <template slot-scope="scope">
+                                <el-button size="mini" @click="viewDeploymentLogs(scope.row)">View Logs</el-button>
+                                <el-button size="mini" type="danger" v-if="scope.row.status === 'running'"
+                                         @click="cancelDeployment(scope.row)">Cancel</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                </el-tab-pane>
+
+                <!-- Pipelines Tab -->
+                <el-tab-pane label="CI/CD Pipelines" name="pipelines">
+                    <div style="margin-bottom: 1rem;">
+                        <el-button type="primary" @click="showPipelineDialog = true">
+                            <i class="el-icon-setting"></i> Configure Pipeline
+                        </el-button>
+                        <el-button @click="loadPipelineExecutions">
+                            <i class="el-icon-refresh"></i> Refresh
+                        </el-button>
+                    </div>
+
+                    <el-table :data="pipelineExecutions" stripe>
+                        <el-table-column prop="pipeline_name" label="Pipeline" width="200"></el-table-column>
+                        <el-table-column prop="repository" label="Repository" width="200"></el-table-column>
+                        <el-table-column prop="branch" label="Branch" width="120"></el-table-column>
+                        <el-table-column prop="trigger_event" label="Trigger" width="120"></el-table-column>
+                        <el-table-column label="Status" width="120">
+                            <template slot-scope="scope">
+                                <span :class="'status-' + scope.row.status" class="pipeline-status">
+                                    {{ scope.row.status }}
+                                </span>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="started_at" label="Started" width="180">
+                            <template slot-scope="scope">
+                                {{ formatDate(scope.row.started_at) }}
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="Actions">
+                            <template slot-scope="scope">
+                                <el-button size="mini" @click="viewPipelineLogs(scope.row)">View Logs</el-button>
+                                <el-button size="mini" type="primary" @click="retriggerPipeline(scope.row)">Re-run</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                </el-tab-pane>
+
+                <!-- Webhooks Tab -->
+                <el-tab-pane label="Webhooks" name="webhooks">
+                    <div style="margin-bottom: 1rem;">
+                        <el-button type="primary" @click="showWebhookDialog = true">
+                            <i class="el-icon-connection"></i> Create Webhook
+                        </el-button>
+                        <el-button @click="loadWebhooks">
+                            <i class="el-icon-refresh"></i> Refresh
+                        </el-button>
+                    </div>
+
+                    <el-alert
+                        title="Webhook Endpoint"
+                        type="info"
+                        :closable="false"
+                        style="margin-bottom: 1rem;">
+                        <div class="webhook-endpoint">{{ webhookBaseUrl }}/api/v1/git/webhook</div>
+                        <p style="margin: 0.5rem 0 0 0; font-size: 0.875rem;">
+                            Use this URL when configuring webhooks in your Git provider
+                        </p>
+                    </el-alert>
+
+                    <el-table :data="webhooks" stripe>
+                        <el-table-column prop="repository" label="Repository" width="250"></el-table-column>
+                        <el-table-column label="Events" width="200">
+                            <template slot-scope="scope">
+                                <el-tag v-for="event in scope.row.events" :key="event" size="mini" style="margin-right: 4px;">
+                                    {{ event }}
+                                </el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="Status" width="100">
+                            <template slot-scope="scope">
+                                <span :class="scope.row.active ? 'status-connected' : 'status-disconnected'" class="status-badge">
+                                    <span v-if="scope.row.active">Active</span>
+                                    <span v-else>Inactive</span>
+                                </span>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="created_at" label="Created" width="180">
+                            <template slot-scope="scope">
+                                {{ formatDate(scope.row.created_at) }}
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="Actions">
+                            <template slot-scope="scope">
+                                <el-button size="mini" @click="testWebhook(scope.row)">Test</el-button>
+                                <el-button size="mini" type="danger" @click="deleteWebhook(scope.row)">Delete</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                </el-tab-pane>
+            </el-tabs>
+        </div>
+    </div>
+
+    <!-- Add Provider Dialog -->
+    <el-dialog title="Add Git Provider" :visible.sync="showAddProviderDialog" width="600px">
+        <el-form :model="newProvider" label-width="120px">
+            <el-form-item label="Provider Type">
+                <el-select v-model="newProvider.provider_type" placeholder="Select provider type">
+                    <el-option label="GitHub" value="github"></el-option>
+                    <el-option label="GitLab" value="gitlab"></el-option>
+                    <el-option label="Bitbucket" value="bitbucket"></el-option>
+                    <el-option label="Self-hosted" value="self_hosted"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="Name">
+                <el-input v-model="newProvider.name" placeholder="Provider name"></el-input>
+            </el-form-item>
+            <el-form-item label="Base URL" v-if="newProvider.provider_type === 'self_hosted'">
+                <el-input v-model="newProvider.base_url" placeholder="https://git.example.com"></el-input>
+            </el-form-item>
+            <el-form-item label="Access Token">
+                <el-input v-model="newProvider.token" type="password" placeholder="Personal access token"></el-input>
+            </el-form-item>
+            <el-form-item label="Organization">
+                <el-input v-model="newProvider.organization" placeholder="Organization/Group (optional)"></el-input>
+            </el-form-item>
+            <el-form-item label="Webhook Secret">
+                <el-input v-model="newProvider.webhook_secret" placeholder="Webhook secret (optional)"></el-input>
+            </el-form-item>
+        </el-form>
+        <div slot="footer">
+            <el-button @click="showAddProviderDialog = false">Cancel</el-button>
+            <el-button type="primary" @click="addProvider">Add Provider</el-button>
+        </div>
+    </el-dialog>
+
+    <!-- Additional dialogs for other operations would go here -->
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Vue.js Application for Git Integration
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            activeTab: 'providers',
+            providers: [],
+            repositories: [],
+            deployments: [],
+            pipelineExecutions: [],
+            webhooks: [],
+            selectedProvider: null,
+            showAddProviderDialog: false,
+            showCloneDialog: false,
+            showDeploymentDialog: false,
+            showPipelineDialog: false,
+            showWebhookDialog: false,
+            newProvider: {
+                provider_type: '',
+                name: '',
+                base_url: '',
+                token: '',
+                organization: '',
+                webhook_secret: ''
+            },
+            stats: {
+                total_providers: {{ stats.total_providers or 0 }},
+                total_repositories: {{ stats.total_repositories or 0 }},
+                total_deployments: {{ stats.total_deployments or 0 }},
+                webhook_events_today: {{ stats.webhook_events_today or 0 }}
+            },
+            webhookBaseUrl: '{{ request.base_url.replace("1/git/", "") }}'
+        }
+    },
+    mounted() {
+        this.loadProviders();
+    },
+    methods: {
+        async loadProviders() {
+            try {
+                const response = await fetch('/api/v1/git/providers');
+                if (response.ok) {
+                    this.providers = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load providers:', error);
+            }
+        },
+
+        async addProvider() {
+            try {
+                const response = await fetch('/api/v1/git/providers', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(this.newProvider)
+                });
+
+                if (response.ok) {
+                    this.$message.success('Provider added successfully');
+                    this.showAddProviderDialog = false;
+                    this.loadProviders();
+                    this.resetNewProvider();
+                } else {
+                    this.$message.error('Failed to add provider');
+                }
+            } catch (error) {
+                this.$message.error('Network error');
+            }
+        },
+
+        async loadRepositories() {
+            if (!this.selectedProvider) return;
+
+            try {
+                const response = await fetch(`/api/v1/git/repositories?provider_id=${this.selectedProvider}`);
+                if (response.ok) {
+                    this.repositories = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load repositories:', error);
+            }
+        },
+
+        async loadDeployments() {
+            try {
+                const response = await fetch('/api/v1/git/deployments');
+                if (response.ok) {
+                    this.deployments = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load deployments:', error);
+            }
+        },
+
+        async loadPipelineExecutions() {
+            try {
+                const response = await fetch('/api/v1/git/pipelines/executions');
+                if (response.ok) {
+                    this.pipelineExecutions = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load pipeline executions:', error);
+            }
+        },
+
+        async loadWebhooks() {
+            try {
+                const response = await fetch('/api/v1/git/webhooks');
+                if (response.ok) {
+                    this.webhooks = await response.json();
+                }
+            } catch (error) {
+                console.error('Failed to load webhooks:', error);
+            }
+        },
+
+        getProviderLogo(providerType) {
+            const logos = {
+                github: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiMxODE3MTciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtMTIgMGMtNi42MjYgMC0xMiA1LjM3My0xMiAxMiAwIDUuMzAyIDMuNDM4IDkuOCA4LjIwNyAxMS4zODcuNTk5LjExMS43OTMtLjI2MS43OTMtLjU3N3YtMi4yMzRjLTMuMzM4LjcyNi00LjAzMy0xLjQxNi00LjAzMy0xLjQxNi0uNTQ2LTEuMzg3LTEuMzMzLTEuNzU2LTEuMzMzLTEuNzU2LTEuMDg5LS43NDUuMDgzLS43MjkuMDgzLS43MjkgMS4yMDUuMDg0IDEuODM5IDEuMjM3IDEuODM5IDEuMjM3IDEuMDcgMS44MzQgMi44MDcgMS4zMDQgMy40OTIuOTk3LjEwNy0uNzc1LjQxOC0xLjMwNS43NjItMS42MDQtMi42NjUtLjMwNS01LjQ2Ny0xLjMzNC01LjQ2Ny01LjkzMSAwLTEuMzExLjQ2OS0yLjM4MSAxLjIzNi0zLjIyMS0uMTI0LS4zMDMtLjUzNS0xLjUyNC4xMTctMy4xNzYgMCAwIDEuMDA4LS4zMjIgMy4zMDEgMS4yMy45NTctLjI2NiAxLjk4My0uMzk5IDMuMDAzLS40MDQgMS4wMi4wMDUgMi4wNDcuMTM4IDMuMDA2LjQwNCAyLjI5MS0xLjU1MiAzLjI5Ny0xLjIzIDMuMjk3LTEuMjMuNjUzIDEuNjUzLjI0MiAyLjg3NC4xMTggMy4xNzYuNzcuODQgMS4yMzUgMS45MTEgMS4yMzUgMy4yMjEgMCA0LjYwOS0yLjgwNyA1LjYyNC01LjQ3OSA1LjkyMS40My4zNzIuODIzIDEuMTAyLjgyMyAyLjIyMnYzLjI5M2MwIC4zMTkuMTkyLjY5NC44MDEuNTc2IDQuNzY1LTEuNTg5IDguMTk5LTYuMDg2IDguMTk5LTExLjM4NiAwLTYuNjI3LTUuMzczLTEyLTEyLTEyeiIvPjwvc3ZnPg==',
+                gitlab: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiNmYzY4MzQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtMTIgMjRsLTMuNjgtMTEuMzRoNy4zNnoiLz48cGF0aCBkPSJtMyAyLjY2aDMuNjhsNCA5aDEuOTdsLTkuNjUtMTAuMzN6Ii8+PHBhdGggZD0ibTEyIDI0bC0zLjY4LTExLjM0aC03LjMyeiIvPjxwYXRoIGQ9Im0uNjUgMTIuNjYuNjYtMi4wMiAyLjY5LTguM2MuMjItLjY3IDEuMTUtLjY3IDEuMzcgMGwyLjY5IDguM3oiLz48cGF0aCBkPSJtMTIgMjQgMy42OC0xMS4zNGg3LjMyeiIvPjxwYXRoIGQ9Im0yMy4zNSAxMi42Ni0uNjYtMi4wMi0yLjY5LTguM2MtLjIyLS42Ny0xLjE1LS42Ny0xLjM3IDBsLTIuNjkgOC4zeiIvPjxwYXRoIGQ9Im0yMSAyLjY2aC0zLjY4bC00IDloLTEuOTdsOS42NS0xMC4zM3oiLz48L3N2Zz4=',
+                bitbucket: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiMwMDUyY2MiIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtMC44OSAyLjQ3aDIyLjIyYy40OSAwIC44NS40MS43OS45bC0zLjAyIDE4LjIzYy0uMDcuNDEtLjQxLjctLjgzLjdoLTE1LjI0Yy0uNDIgMC0uNzYtLjI5LS44My0uN2wtMy4wMi0xOC4yM2MtLjA2LS40OS4zLS45Ljc5LS45em0xMS44MyAxNS42OWguODlsMS4wNi02LjM3aC0yLjg5bC0uMDYgNi4zN3oiLz48L3N2Zz4=',
+                self_hosted: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiM2YjcyODAiIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtMjAgNHY0aDQuMDd2MmgtNC4wN3Y0aC0ydi00aC00LjA3di0yaDQuMDd2LTRoMnptLTggMGM0LjQyIDAgOCAzLjU4IDggOHMtMy41OCA4LTggOC04LTMuNTgtOC04IDMuNTgtOCA4LTh6bTAgMmMtMy4zMSAwLTYgMi42OS02IDZzMi42OSA2IDYgNiA2LTIuNjkgNi02LTIuNjktNi02LTZ6Ii8+PC9zdmc+'
+            };
+            return logos[providerType] || logos.self_hosted;
+        },
+
+        formatDate(dateString) {
+            return new Date(dateString).toLocaleString();
+        },
+
+        resetNewProvider() {
+            this.newProvider = {
+                provider_type: '',
+                name: '',
+                base_url: '',
+                token: '',
+                organization: '',
+                webhook_secret: ''
+            };
+        },
+
+        async testProvider(provider) {
+            this.$message.info('Testing provider connection...');
+            // Implementation for testing provider
+        },
+
+        editProvider(provider) {
+            // Implementation for editing provider
+        },
+
+        async deleteProvider(provider) {
+            // Implementation for deleting provider
+        },
+
+        cloneRepository(repo) {
+            // Implementation for cloning repository
+        },
+
+        setupDeployment(repo) {
+            // Implementation for setting up deployment
+        },
+
+        viewDeploymentLogs(deployment) {
+            // Implementation for viewing deployment logs
+        },
+
+        cancelDeployment(deployment) {
+            // Implementation for canceling deployment
+        },
+
+        viewPipelineLogs(execution) {
+            // Implementation for viewing pipeline logs
+        },
+
+        retriggerPipeline(execution) {
+            // Implementation for retriggering pipeline
+        },
+
+        async testWebhook(webhook) {
+            // Implementation for testing webhook
+        },
+
+        async deleteWebhook(webhook) {
+            // Implementation for deleting webhook
+        }
+    }
+});
+</script>
+{% endblock %}

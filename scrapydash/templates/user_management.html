@@ -1,0 +1,1070 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+    <!-- Server-side Configuration -->
+    <script>
+        window.SCRAPYDASH_CONFIG = {
+            version: "{{ SCRAPYDASH_VERSION }}",
+            apiBaseUrl: "{{ api_base_url }}",
+            node: {{ node }},
+            userRoles: {{ user_roles|tojson }},
+            enableAuth: {{ ENABLE_AUTH|tojson }}
+        };
+    </script>
+
+    <style>
+
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 0 0 var(--border-radius) var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            color: white !important;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .page-header {
+            background: white;
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 30px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .page-header h1 {
+            color: var(--dark-color);
+            margin-bottom: 10px;
+            font-weight: 300;
+            font-size: 2.5rem;
+        }
+
+        .page-header p {
+            color: #6c757d;
+            margin-bottom: 0;
+            font-size: 1.1rem;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .section-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px 30px;
+            font-weight: 500;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+        }
+
+        .section-content {
+            padding: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .search-bar {
+            background: #f8f9fa;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .table-container {
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table th {
+            background: #f8f9fa;
+            border-top: none;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-suspended {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .role-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .role-super_admin {
+            background: #dc3545;
+            color: white;
+        }
+
+        .role-admin {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .role-manager {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .role-operator {
+            background: #20c997;
+            color: white;
+        }
+
+        .role-viewer {
+            background: #6c757d;
+            color: white;
+        }
+
+        .role-guest {
+            background: #adb5bd;
+            color: white;
+        }
+
+        .btn {
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            border-color: #2980b9;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+
+        .btn-success:hover {
+            background: #27ae60;
+            border-color: #27ae60;
+            transform: translateY(-1px);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .form-control, .form-select {
+            border-radius: var(--border-radius);
+            border: 1px solid #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+
+        .pagination {
+            justify-content: center;
+        }
+
+        .page-link {
+            color: var(--primary-color);
+            border-radius: var(--border-radius);
+            margin: 0 2px;
+        }
+
+        .page-link:hover {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+            color: var(--primary-color);
+        }
+
+        .alert {
+            border: none;
+            border-radius: var(--border-radius);
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .breadcrumb-item.active {
+            color: #6c757d;
+        }
+
+        .audit-log-entry {
+            border-left: 4px solid var(--info-color);
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: var(--border-radius);
+        }
+
+        .audit-timestamp {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .audit-action {
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .permission-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .permission-tag {
+            background: #e9ecef;
+            color: #495057;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 10px;
+            }
+
+            .page-header {
+                padding: 20px;
+            }
+
+            .section-content {
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-responsive {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="main-container">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page">User Management</li>
+            </ol>
+        </nav>
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1><i class="fas fa-users me-3"></i>User Management & Access Control</h1>
+            <p>Manage users, roles, and permissions with comprehensive audit logging</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="section-card">
+            <div class="section-header">
+                <span><i class="fas fa-chart-pie me-2"></i>System Overview</span>
+                <button class="btn btn-light btn-sm" onclick="refreshStats()">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                </button>
+            </div>
+            <div class="section-content">
+                <div class="stats-grid" id="statsGrid">
+                    <!-- Statistics will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- User Management -->
+        <div class="section-card">
+            <div class="section-header">
+                <span><i class="fas fa-users-cog me-2"></i>Users</span>
+                <button class="btn btn-light btn-sm" onclick="showCreateUserModal()">
+                    <i class="fas fa-plus me-1"></i>Add User
+                </button>
+            </div>
+            <div class="section-content">
+                <!-- Search Bar -->
+                <div class="search-bar">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <input type="text" class="form-control" id="searchQuery" placeholder="Search users...">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="roleFilter">
+                                <option value="">All Roles</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="statusFilter">
+                                <option value="">All Statuses</option>
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" onclick="searchUsers()">
+                                <i class="fas fa-search me-1"></i>Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Table -->
+                <div class="table-container">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Last Login</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- Users will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <nav aria-label="Users pagination" class="mt-4">
+                    <ul class="pagination" id="usersPagination">
+                        <!-- Pagination will be generated here -->
+                    </ul>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Roles & Permissions -->
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-shield-alt me-2"></i>Roles & Permissions
+            </div>
+            <div class="section-content">
+                <div id="rolesContainer">
+                    <!-- Roles will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Log -->
+        <div class="section-card">
+            <div class="section-header">
+                <span><i class="fas fa-history me-2"></i>Recent Activity</span>
+                <button class="btn btn-light btn-sm" onclick="loadAuditLogs()">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                </button>
+            </div>
+            <div class="section-content">
+                <div id="auditLogContainer">
+                    <!-- Audit logs will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div class="loading-spinner" id="loadingSpinner">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3">Loading user data...</p>
+        </div>
+
+        <!-- Alert Container -->
+        <div id="alertContainer" class="mt-3"></div>
+    </div>
+
+    <!-- Create User Modal -->
+    <div class="modal fade" id="createUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Create New User</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createUserForm">
+                        <div class="mb-3">
+                            <label for="newUsername" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="newUsername" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="newEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newFullName" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="newFullName">
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="newPassword" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newRole" class="form-label">Role</label>
+                            <select class="form-select" id="newRole" required>
+                                <!-- Roles will be populated here -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="newIsActive" checked>
+                                <label class="form-check-label" for="newIsActive">
+                                    Active Account
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="createUser()">Create User</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div class="modal fade" id="editUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user-edit me-2"></i>Edit User</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editUserForm">
+                        <input type="hidden" id="editUserId">
+                        <div class="mb-3">
+                            <label for="editEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="editEmail">
+                        </div>
+                        <div class="mb-3">
+                            <label for="editFullName" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="editFullName">
+                        </div>
+                        <div class="mb-3">
+                            <label for="editRole" class="form-label">Role</label>
+                            <select class="form-select" id="editRole">
+                                <!-- Roles will be populated here -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="editIsActive">
+                                <label class="form-check-label" for="editIsActive">
+                                    Active Account
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="updateUser()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+
+    <script>
+        let currentPage = 1;
+        let currentPageSize = 20;
+        let currentUsers = [];
+        let availableRoles = [];
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadInitialData();
+        });
+
+        // Load initial data
+        async function loadInitialData() {
+            document.getElementById('loadingSpinner').style.display = 'block';
+            
+            try {
+                // Load in parallel
+                await Promise.all([
+                    loadStats(),
+                    loadRoles(),
+                    loadUsers(),
+                    loadAuditLogs()
+                ]);
+                
+                populateRoleSelects();
+                
+            } catch (error) {
+                showAlert('Failed to load initial data: ' + error.message, 'danger');
+            } finally {
+                document.getElementById('loadingSpinner').style.display = 'none';
+            }
+        }
+
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/v2/users/activity/summary', {
+                    headers: {
+                        'Authorization': 'Bearer mock_token'  // Mock token for demo
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayStats(data.data.activity_summary);
+                }
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+
+        // Display statistics
+        function displayStats(stats) {
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total_users}</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.active_users}</div>
+                    <div class="stat-label">Active Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.users_logged_in_today}</div>
+                    <div class="stat-label">Logged In Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.active_sessions}</div>
+                    <div class="stat-label">Active Sessions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.failed_logins_today}</div>
+                    <div class="stat-label">Failed Logins Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.locked_accounts}</div>
+                    <div class="stat-label">Locked Accounts</div>
+                </div>
+            `;
+        }
+
+        // Load roles
+        async function loadRoles() {
+            try {
+                const response = await fetch('/api/v2/users/roles/', {
+                    headers: {
+                        'Authorization': 'Bearer mock_token'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    availableRoles = data.data.roles;
+                    displayRoles(data.data.roles);
+                }
+            } catch (error) {
+                console.error('Failed to load roles:', error);
+            }
+        }
+
+        // Display roles
+        function displayRoles(roles) {
+            const container = document.getElementById('rolesContainer');
+            
+            const rolesHtml = roles.map(role => `
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5><span class="role-badge role-${role.role_id}">${role.name}</span></h5>
+                        <span class="badge bg-secondary">Priority: ${role.priority}</span>
+                    </div>
+                    <p class="text-muted">${role.description || 'No description'}</p>
+                    <div class="permission-list">
+                        ${role.permissions.map(perm => 
+                            `<span class="permission-tag">${perm.resource_type}:${perm.action}</span>`
+                        ).join('')}
+                    </div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = rolesHtml;
+        }
+
+        // Load users
+        async function loadUsers(page = 1, searchQuery = '', roleId = '', isActive = '') {
+            try {
+                const params = new URLSearchParams({
+                    page: page,
+                    page_size: currentPageSize
+                });
+                
+                if (searchQuery) params.append('search_query', searchQuery);
+                if (roleId) params.append('role_ids', roleId);
+                if (isActive !== '') params.append('is_active', isActive);
+                
+                const response = await fetch(`/api/v2/users/?${params}`, {
+                    headers: {
+                        'Authorization': 'Bearer mock_token'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentUsers = data.data.users;
+                    displayUsers(data.data.users);
+                    displayPagination(data.data.pagination);
+                }
+            } catch (error) {
+                showAlert('Failed to load users: ' + error.message, 'danger');
+            }
+        }
+
+        // Display users
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4">No users found</td></tr>';
+                return;
+            }
+            
+            const usersHtml = users.map(user => {
+                const avatar = user.full_name ? user.full_name.charAt(0).toUpperCase() : user.username.charAt(0).toUpperCase();
+                const statusClass = user.status === 'active' ? 'status-active' : 'status-inactive';
+                const lastLogin = user.last_login ? new Date(user.last_login).toLocaleDateString() : 'Never';
+                const created = new Date(user.created_at).toLocaleDateString();
+                
+                return `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="user-avatar">${avatar}</div>
+                                <div>
+                                    <div class="fw-bold">${user.full_name || user.username}</div>
+                                    <div class="text-muted small">${user.email}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="role-badge role-${user.role_id}">${user.role ? user.role.name : user.role_id}</span>
+                        </td>
+                        <td>
+                            <span class="status-badge ${statusClass}">${user.status}</span>
+                        </td>
+                        <td>${lastLogin}</td>
+                        <td>${created}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="editUser('${user.user_id}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${user.user_id}', '${user.username}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            
+            tbody.innerHTML = usersHtml;
+        }
+
+        // Display pagination
+        function displayPagination(pagination) {
+            const container = document.getElementById('usersPagination');
+            
+            if (pagination.total_pages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let paginationHtml = '';
+            
+            // Previous button
+            if (pagination.page > 1) {
+                paginationHtml += `
+                    <li class="page-item">
+                        <a class="page-link" href="#" onclick="loadUsers(${pagination.page - 1}); return false;">Previous</a>
+                    </li>
+                `;
+            }
+            
+            // Page numbers
+            const startPage = Math.max(1, pagination.page - 2);
+            const endPage = Math.min(pagination.total_pages, pagination.page + 2);
+            
+            for (let i = startPage; i <= endPage; i++) {
+                const activeClass = i === pagination.page ? 'active' : '';
+                paginationHtml += `
+                    <li class="page-item ${activeClass}">
+                        <a class="page-link" href="#" onclick="loadUsers(${i}); return false;">${i}</a>
+                    </li>
+                `;
+            }
+            
+            // Next button
+            if (pagination.page < pagination.total_pages) {
+                paginationHtml += `
+                    <li class="page-item">
+                        <a class="page-link" href="#" onclick="loadUsers(${pagination.page + 1}); return false;">Next</a>
+                    </li>
+                `;
+            }
+            
+            container.innerHTML = paginationHtml;
+        }
+
+        // Load audit logs
+        async function loadAuditLogs() {
+            try {
+                const response = await fetch('/api/v2/users/audit/logs?limit=20', {
+                    headers: {
+                        'Authorization': 'Bearer mock_token'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayAuditLogs(data.data.audit_logs);
+                }
+            } catch (error) {
+                console.error('Failed to load audit logs:', error);
+            }
+        }
+
+        // Display audit logs
+        function displayAuditLogs(logs) {
+            const container = document.getElementById('auditLogContainer');
+            
+            if (logs.length === 0) {
+                container.innerHTML = '<p class="text-muted">No recent activity</p>';
+                return;
+            }
+            
+            const logsHtml = logs.map(log => {
+                const timestamp = new Date(log.timestamp).toLocaleString();
+                const username = log.username || 'System';
+                
+                return `
+                    <div class="audit-log-entry">
+                        <div class="d-flex justify-content-between">
+                            <span class="audit-action">${log.action.replace('_', ' ')}</span>
+                            <span class="audit-timestamp">${timestamp}</span>
+                        </div>
+                        <div class="text-muted mt-1">
+                            <strong>${username}</strong>
+                            ${log.details && Object.keys(log.details).length > 0 ? 
+                                ' - ' + Object.entries(log.details).map(([k, v]) => `${k}: ${v}`).join(', ') : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = logsHtml;
+        }
+
+        // Populate role selects
+        function populateRoleSelects() {
+            const selects = ['roleFilter', 'newRole', 'editRole'];
+            
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                
+                if (selectId === 'roleFilter') {
+                    // Keep "All Roles" option for filter
+                    select.innerHTML = '<option value="">All Roles</option>';
+                } else {
+                    select.innerHTML = '';
+                }
+                
+                availableRoles.forEach(role => {
+                    const option = document.createElement('option');
+                    option.value = role.role_id;
+                    option.textContent = role.name;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        // Search users
+        function searchUsers() {
+            const searchQuery = document.getElementById('searchQuery').value;
+            const roleFilter = document.getElementById('roleFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            currentPage = 1;
+            loadUsers(currentPage, searchQuery, roleFilter, statusFilter);
+        }
+
+        // Show create user modal
+        function showCreateUserModal() {
+            const modal = new bootstrap.Modal(document.getElementById('createUserModal'));
+            modal.show();
+        }
+
+        // Create user
+        async function createUser() {
+            const form = document.getElementById('createUserForm');
+            const formData = new FormData(form);
+            
+            const userData = {
+                username: document.getElementById('newUsername').value,
+                email: document.getElementById('newEmail').value,
+                full_name: document.getElementById('newFullName').value,
+                password: document.getElementById('newPassword').value,
+                role_id: document.getElementById('newRole').value,
+                is_active: document.getElementById('newIsActive').checked
+            };
+            
+            try {
+                const response = await fetch('/api/v2/users/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer mock_token'
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showAlert('User created successfully!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('createUserModal')).hide();
+                    form.reset();
+                    loadUsers(currentPage);
+                    loadStats();
+                } else {
+                    showAlert('Failed to create user: ' + data.message, 'danger');
+                }
+            } catch (error) {
+                showAlert('Error creating user: ' + error.message, 'danger');
+            }
+        }
+
+        // Edit user
+        function editUser(userId) {
+            const user = currentUsers.find(u => u.user_id === userId);
+            if (!user) return;
+            
+            // Populate edit form
+            document.getElementById('editUserId').value = user.user_id;
+            document.getElementById('editEmail').value = user.email;
+            document.getElementById('editFullName').value = user.full_name || '';
+            document.getElementById('editRole').value = user.role_id;
+            document.getElementById('editIsActive').checked = user.status === 'active';
+            
+            const modal = new bootstrap.Modal(document.getElementById('editUserModal'));
+            modal.show();
+        }
+
+        // Update user
+        async function updateUser() {
+            const userId = document.getElementById('editUserId').value;
+            
+            const updateData = {
+                email: document.getElementById('editEmail').value,
+                full_name: document.getElementById('editFullName').value,
+                role_id: document.getElementById('editRole').value,
+                is_active: document.getElementById('editIsActive').checked
+            };
+            
+            try {
+                const response = await fetch(`/api/v2/users/${userId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer mock_token'
+                    },
+                    body: JSON.stringify(updateData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showAlert('User updated successfully!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('editUserModal')).hide();
+                    loadUsers(currentPage);
+                    loadStats();
+                } else {
+                    showAlert('Failed to update user: ' + data.message, 'danger');
+                }
+            } catch (error) {
+                showAlert('Error updating user: ' + error.message, 'danger');
+            }
+        }
+
+        // Delete user
+        function deleteUser(userId, username) {
+            if (!confirm(`Are you sure you want to delete user "${username}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            fetch(`/api/v2/users/${userId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': 'Bearer mock_token'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    showAlert('User deleted successfully!', 'success');
+                    loadUsers(currentPage);
+                    loadStats();
+                } else {
+                    showAlert('Failed to delete user: ' + data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                showAlert('Error deleting user: ' + error.message, 'danger');
+            });
+        }
+
+        // Refresh statistics
+        function refreshStats() {
+            loadStats();
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            alertContainer.appendChild(alert);
+
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+    </script>
+{% endblock %}

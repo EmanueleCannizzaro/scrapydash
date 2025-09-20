@@ -1,0 +1,849 @@
+{% extends 'base.html' %}
+
+{% block title %}Advanced Analytics Engine{% endblock %}
+
+{% block extra_head %}
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/date-fns/1.30.1/date_fns.min.js"></script>
+
+    <!-- Custom Analytics Styles -->
+    <style>
+
+
+        .analytics-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--info-color));
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .metric-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-trend {
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .trend-up { color: var(--success-color); }
+        .trend-down { color: var(--danger-color); }
+        .trend-neutral { color: var(--text-muted); }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-healthy { background-color: var(--success-color); }
+        .status-warning { background-color: var(--warning-color); }
+        .status-critical { background-color: var(--danger-color); }
+
+        .real-time-badge {
+            background: linear-gradient(45deg, var(--success-color), #2ecc71);
+            color: white;
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .performance-table {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .performance-table table {
+            margin: 0;
+        }
+
+        .performance-table th {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 1rem;
+        }
+
+        .performance-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .alert-card {
+            border-left: 4px solid var(--danger-color);
+            background: #fff5f5;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .filter-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-analytics {
+            background: linear-gradient(135deg, var(--primary-color), var(--info-color));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s;
+        }
+
+        .btn-analytics:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <!-- Analytics Header -->
+    <div class="analytics-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 mb-2">
+                        <i class="fas fa-chart-line me-3"></i>
+                        Advanced Analytics Engine
+                    </h1>
+                    <p class="lead mb-0">
+                        Real-time insights and performance monitoring for your Scrapy cluster
+                        <span class="real-time-badge ms-3">
+                            <i class="fas fa-wifi me-1"></i> LIVE
+                        </span>
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="text-white-50">
+                        <small>Last updated: <span id="lastUpdate"></span></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <!-- Filter Controls -->
+        <div class="filter-bar">
+            <div class="row align-items-center">
+                <div class="col-md-3">
+                    <label class="form-label">Project</label>
+                    <select class="form-select" id="projectFilter">
+                        <option value="">All Projects</option>
+                        <option value="1">Demo Project</option>
+                        <option value="2">Production Scrapers</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Time Range</label>
+                    <select class="form-select" id="timeRangeFilter">
+                        <option value="1">Last Hour</option>
+                        <option value="24" selected>Last 24 Hours</option>
+                        <option value="168">Last Week</option>
+                        <option value="720">Last Month</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Refresh Rate</label>
+                    <select class="form-select" id="refreshRate">
+                        <option value="30">30 seconds</option>
+                        <option value="60" selected>1 minute</option>
+                        <option value="300">5 minutes</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button class="btn btn-analytics" onclick="refreshAllData()">
+                            <i class="fas fa-sync-alt me-1"></i> Refresh Now
+                        </button>
+                        <button class="btn btn-outline-secondary ms-2" onclick="exportData()">
+                            <i class="fas fa-download me-1"></i> Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Metrics Grid -->
+        <div class="analytics-grid">
+            <!-- Active Jobs Card -->
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="metric-label">Active Jobs</div>
+                        <div class="metric-value text-primary" id="activeJobs">
+                            <span class="loading-spinner"></span>
+                        </div>
+                        <div class="metric-trend" id="activeJobsTrend"></div>
+                    </div>
+                    <div class="text-primary">
+                        <i class="fas fa-tasks fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success Rate Card -->
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="metric-label">Success Rate</div>
+                        <div class="metric-value text-success" id="successRate">
+                            <span class="loading-spinner"></span>
+                        </div>
+                        <div class="metric-trend" id="successRateTrend"></div>
+                    </div>
+                    <div class="text-success">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pages Per Second Card -->
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="metric-label">Pages/sec</div>
+                        <div class="metric-value text-info" id="pagesPerSecond">
+                            <span class="loading-spinner"></span>
+                        </div>
+                        <div class="metric-trend" id="pagesPerSecondTrend"></div>
+                    </div>
+                    <div class="text-info">
+                        <i class="fas fa-tachometer-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Health Card -->
+            <div class="metric-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="metric-label">System Health</div>
+                        <div class="metric-value" id="systemHealth">
+                            <span class="loading-spinner"></span>
+                        </div>
+                        <div class="metric-trend" id="systemHealthTrend"></div>
+                    </div>
+                    <div id="systemHealthIcon">
+                        <i class="fas fa-heartbeat fa-2x text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="row">
+            <!-- Performance Trend Chart -->
+            <div class="col-lg-8">
+                <div class="chart-container">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-area me-2"></i>
+                        Performance Trends
+                        <small class="text-muted ms-2">(Last 24 hours)</small>
+                    </h5>
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Resource Usage -->
+            <div class="col-lg-4">
+                <div class="chart-container">
+                    <h5 class="mb-3">
+                        <i class="fas fa-server me-2"></i>
+                        Resource Usage
+                    </h5>
+                    <canvas id="resourceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spider Performance Table -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="performance-table">
+                    <h5 class="p-3 mb-0 bg-light">
+                        <i class="fas fa-spider me-2"></i>
+                        Spider Performance Analysis
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="spiderPerformanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Spider Name</th>
+                                    <th>Status</th>
+                                    <th>Success Rate</th>
+                                    <th>Avg Runtime</th>
+                                    <th>Pages/min</th>
+                                    <th>Items/min</th>
+                                    <th>Last Run</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="spiderTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center py-4">
+                                        <span class="loading-spinner me-2"></span>
+                                        Loading spider performance data...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div class="row mt-4" id="alertsSection" style="display: none;">
+            <div class="col-12">
+                <h5 class="mb-3">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                    Active Alerts
+                </h5>
+                <div id="alertsContainer"></div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+
+    <script>
+        // Analytics Configuration
+        const ANALYTICS_CONFIG = {
+            apiBaseUrl: '{{ api_base_url }}',
+            refreshInterval: 60000, // 1 minute default
+            websocketUrl: '{{ websocket_url }}',
+            projectId: null,
+            timeRange: 24
+        };
+
+        // Chart instances
+        let performanceChart = null;
+        let resourceChart = null;
+
+        // Auto-refresh timer
+        let refreshTimer = null;
+
+        // Initialize Analytics Dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initializing Advanced Analytics Engine...');
+
+            // Initialize charts
+            initializeCharts();
+
+            // Load initial data
+            refreshAllData();
+
+            // Setup auto-refresh
+            setupAutoRefresh();
+
+            // Setup event listeners
+            setupEventListeners();
+
+            // Update timestamp
+            updateLastRefreshTime();
+
+            console.log('Analytics Engine initialized successfully');
+        });
+
+        function initializeCharts() {
+            // Performance Trend Chart
+            const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(performanceCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Success Rate (%)',
+                        data: [],
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Pages/sec',
+                        data: [],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Time'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Success Rate (%)'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Pages/sec'
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                        }
+                    }
+                }
+            });
+
+            // Resource Usage Chart (Doughnut)
+            const resourceCtx = document.getElementById('resourceChart').getContext('2d');
+            resourceChart = new Chart(resourceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['CPU Usage', 'Memory Usage', 'Available'],
+                    datasets: [{
+                        data: [45.2, 68.7, 100],
+                        backgroundColor: [
+                            '#e74c3c',
+                            '#f39c12',
+                            '#27ae60'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        async function refreshAllData() {
+            console.log('Refreshing analytics data...');
+
+            try {
+                // Show loading state
+                showLoadingState();
+
+                // Load real-time metrics
+                await loadRealTimeMetrics();
+
+                // Load job statistics
+                await loadJobStatistics();
+
+                // Load system health
+                await loadSystemHealth();
+
+                // Load spider performance
+                await loadSpiderPerformance();
+
+                // Update charts
+                await updateCharts();
+
+                // Update timestamp
+                updateLastRefreshTime();
+
+                console.log('Analytics data refreshed successfully');
+
+            } catch (error) {
+                console.error('Error refreshing analytics data:', error);
+                showErrorState(error.message);
+            }
+        }
+
+        async function loadRealTimeMetrics() {
+            const projectParam = ANALYTICS_CONFIG.projectId ? `?project_id=${ANALYTICS_CONFIG.projectId}` : '';
+            const response = await fetch(`${ANALYTICS_CONFIG.apiBaseUrl}/analytics/real-time-metrics${projectParam}`);
+            const data = await response.json();
+
+            // Update metric cards
+            document.getElementById('activeJobs').textContent = data.current_jobs.running + data.current_jobs.pending;
+            document.getElementById('pagesPerSecond').textContent = data.live_rates.pages_per_second.toFixed(1);
+
+            // Update trends (mock calculation)
+            updateTrendIndicator('activeJobsTrend', 'trend-up', '+12% from yesterday');
+            updateTrendIndicator('pagesPerSecondTrend', 'trend-up', '+5.3% from last hour');
+        }
+
+        async function loadJobStatistics() {
+            if (!ANALYTICS_CONFIG.projectId) return;
+
+            const response = await fetch(`${ANALYTICS_CONFIG.apiBaseUrl}/analytics/job-stats/${ANALYTICS_CONFIG.projectId}?hours=${ANALYTICS_CONFIG.timeRange}`);
+            const data = await response.json();
+
+            // Update success rate
+            document.getElementById('successRate').textContent = (data.success_rate * 100).toFixed(1) + '%';
+            updateTrendIndicator('successRateTrend', 'trend-up', '+2.1% from yesterday');
+        }
+
+        async function loadSystemHealth() {
+            const response = await fetch(`${ANALYTICS_CONFIG.apiBaseUrl}/analytics/system-health`);
+            const data = await response.json();
+
+            // Update system health
+            const healthElement = document.getElementById('systemHealth');
+            const healthIcon = document.getElementById('systemHealthIcon');
+
+            healthElement.textContent = data.overall_status.toUpperCase();
+
+            // Update health status styling
+            if (data.overall_status === 'healthy') {
+                healthElement.className = 'metric-value text-success';
+                healthIcon.innerHTML = '<i class="fas fa-heartbeat fa-2x text-success"></i>';
+            } else if (data.overall_status === 'warning') {
+                healthElement.className = 'metric-value text-warning';
+                healthIcon.innerHTML = '<i class="fas fa-exclamation-triangle fa-2x text-warning"></i>';
+            } else {
+                healthElement.className = 'metric-value text-danger';
+                healthIcon.innerHTML = '<i class="fas fa-heart-broken fa-2x text-danger"></i>';
+            }
+
+            updateTrendIndicator('systemHealthTrend', 'trend-neutral', `${data.nodes_status.length} nodes monitored`);
+
+            // Show alerts if any
+            if (data.alerts && data.alerts.length > 0) {
+                displayAlerts(data.alerts);
+            }
+        }
+
+        async function loadSpiderPerformance() {
+            if (!ANALYTICS_CONFIG.projectId) {
+                // Mock data for demo
+                const mockSpiders = [
+                    {
+                        spider_name: 'products_spider',
+                        success_rate: 0.956,
+                        avg_runtime: 145.2,
+                        pages_per_minute: 85.3,
+                        items_per_minute: 42.7,
+                        last_run: '2025-09-17T00:45:00Z'
+                    },
+                    {
+                        spider_name: 'reviews_spider',
+                        success_rate: 0.923,
+                        avg_runtime: 89.1,
+                        pages_per_minute: 127.8,
+                        items_per_minute: 38.4,
+                        last_run: '2025-09-17T00:30:00Z'
+                    }
+                ];
+
+                updateSpiderTable(mockSpiders);
+                return;
+            }
+
+            const response = await fetch(`${ANALYTICS_CONFIG.apiBaseUrl}/analytics/spider-performance/${ANALYTICS_CONFIG.projectId}?days=7`);
+            const data = await response.json();
+
+            updateSpiderTable(data.spiders);
+        }
+
+        function updateSpiderTable(spiders) {
+            const tableBody = document.getElementById('spiderTableBody');
+
+            if (spiders.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <i class="fas fa-search me-2"></i>
+                            No spider data available
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = spiders.map(spider => `
+                <tr>
+                    <td><strong>${spider.spider_name}</strong></td>
+                    <td>
+                        <span class="status-indicator ${getStatusClass(spider.success_rate)}"></span>
+                        ${getStatusText(spider.success_rate)}
+                    </td>
+                    <td>${(spider.success_rate * 100).toFixed(1)}%</td>
+                    <td>${spider.avg_runtime?.toFixed(1) || 0}s</td>
+                    <td>${spider.pages_per_minute?.toFixed(1) || 0}</td>
+                    <td>${spider.items_per_minute?.toFixed(1) || 0}</td>
+                    <td>${formatDateTime(spider.last_run)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewSpiderDetails('${spider.spider_name}')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-success ms-1" onclick="runSpider('${spider.spider_name}')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function updateCharts() {
+            // Update performance chart with trending data
+            if (ANALYTICS_CONFIG.projectId) {
+                try {
+                    const trendResponse = await fetch(`${ANALYTICS_CONFIG.apiBaseUrl}/analytics/trends/${ANALYTICS_CONFIG.projectId}?metric=performance_score&hours=${ANALYTICS_CONFIG.timeRange}`);
+                    const trendData = await trendResponse.json();
+
+                    performanceChart.data.labels = trendData.timestamps.map(t => new Date(t).toLocaleTimeString());
+                    performanceChart.data.datasets[0].data = trendData.values;
+                    performanceChart.update();
+                } catch (error) {
+                    console.log('Using mock trend data');
+                    // Mock data for demo
+                    const hours = Array.from({length: 24}, (_, i) => new Date(Date.now() - (23-i) * 3600000).toLocaleTimeString());
+                    const values = Array.from({length: 24}, () => Math.random() * 100);
+
+                    performanceChart.data.labels = hours;
+                    performanceChart.data.datasets[0].data = values;
+                    performanceChart.update();
+                }
+            }
+
+            // Resource chart updates with real-time data
+            try {
+                const metricsResponse = await fetch(`${ANALYTICS_CONFIG.apiBaseUrl}/analytics/real-time-metrics`);
+                const metricsData = await metricsResponse.json();
+
+                resourceChart.data.datasets[0].data = [
+                    metricsData.resource_usage.total_cpu_percent,
+                    (metricsData.resource_usage.total_memory_mb / 2048) * 100, // Assume 2GB total
+                    100 - metricsData.resource_usage.total_cpu_percent
+                ];
+                resourceChart.update();
+            } catch (error) {
+                console.log('Resource chart update failed:', error);
+            }
+        }
+
+        function displayAlerts(alerts) {
+            const alertsSection = document.getElementById('alertsSection');
+            const alertsContainer = document.getElementById('alertsContainer');
+
+            if (alerts.length === 0) {
+                alertsSection.style.display = 'none';
+                return;
+            }
+
+            alertsContainer.innerHTML = alerts.map(alert => `
+                <div class="alert-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">
+                                <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                ${alert.severity.toUpperCase()} Alert
+                            </h6>
+                            <p class="mb-1">${alert.message}</p>
+                            <small class="text-muted">
+                                Source: ${alert.source} • ${formatDateTime(alert.timestamp)}
+                            </small>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="dismissAlert('${alert.id}')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            alertsSection.style.display = 'block';
+        }
+
+        function setupEventListeners() {
+            // Filter controls
+            document.getElementById('projectFilter').addEventListener('change', function() {
+                ANALYTICS_CONFIG.projectId = this.value || null;
+                refreshAllData();
+            });
+
+            document.getElementById('timeRangeFilter').addEventListener('change', function() {
+                ANALYTICS_CONFIG.timeRange = parseInt(this.value);
+                refreshAllData();
+            });
+
+            document.getElementById('refreshRate').addEventListener('change', function() {
+                ANALYTICS_CONFIG.refreshInterval = parseInt(this.value) * 1000;
+                setupAutoRefresh();
+            });
+        }
+
+        function setupAutoRefresh() {
+            if (refreshTimer) {
+                clearInterval(refreshTimer);
+            }
+
+            refreshTimer = setInterval(refreshAllData, ANALYTICS_CONFIG.refreshInterval);
+        }
+
+        function showLoadingState() {
+            // Re-show loading spinners
+            document.querySelectorAll('.loading-spinner').forEach(spinner => {
+                spinner.style.display = 'inline-block';
+            });
+        }
+
+        function showErrorState(message) {
+            console.error('Analytics error:', message);
+            // Could show a toast notification here
+        }
+
+        function updateTrendIndicator(elementId, trendClass, text) {
+            const element = document.getElementById(elementId);
+            element.className = `metric-trend ${trendClass}`;
+            element.innerHTML = `<i class="fas fa-arrow-up me-1"></i>${text}`;
+        }
+
+        function updateLastRefreshTime() {
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        function getStatusClass(successRate) {
+            if (successRate >= 0.9) return 'status-healthy';
+            if (successRate >= 0.7) return 'status-warning';
+            return 'status-critical';
+        }
+
+        function getStatusText(successRate) {
+            if (successRate >= 0.9) return 'Healthy';
+            if (successRate >= 0.7) return 'Warning';
+            return 'Critical';
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return 'Never';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMinutes = Math.floor((now - date) / 60000);
+
+            if (diffMinutes < 1) return 'Just now';
+            if (diffMinutes < 60) return `${diffMinutes}m ago`;
+            if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)}h ago`;
+            return date.toLocaleDateString();
+        }
+
+        // Action functions
+        function exportData() {
+            console.log('Exporting analytics data...');
+            // Implementation for data export
+        }
+
+        function viewSpiderDetails(spiderName) {
+            console.log('Viewing details for spider:', spiderName);
+            // Implementation for spider details
+        }
+
+        function runSpider(spiderName) {
+            console.log('Running spider:', spiderName);
+            // Implementation for running spider
+        }
+
+        function dismissAlert(alertId) {
+            console.log('Dismissing alert:', alertId);
+            // Implementation for dismissing alerts
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (refreshTimer) {
+                clearInterval(refreshTimer);
+            }
+        });
+    </script>
+{% endblock %}

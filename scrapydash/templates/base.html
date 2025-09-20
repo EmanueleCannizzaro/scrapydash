@@ -1,457 +1,396 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}{% endblock %} - ScrapydWeb</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} - ScrapyDash</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --danger-color: #dc2626;
+            --info-color: #0891b2;
+            --light-color: #f8fafc;
+            --dark-color: #1e293b;
+            --border-radius: 12px;
+            --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
 
-  <link rel="stylesheet" type="text/css" href="{{ static_css_style }}">
-  <!-- <script type="text/javascript" src="//at.alicdn.com/t/font_842334_vujk670yra.js"></script>  -->
-  <script type="text/javascript" src="{{ static_js_icons_menu }}"></script>
-  <!-- upload icon in deploy/parse page, right arrow icon in stats | projects page-->
-  <link rel="stylesheet" type="text/css" href="{{ static_css_icon_upload_icon_right }}">
+        * {
+            box-sizing: border-box;
+        }
 
-  {% if g.IS_MOBILE %}
-  <link rel="stylesheet" type="text/css" href="{{ static_css_dropdown_mobileui }}">
-  {% else %}
-  <link rel="stylesheet" type="text/css" href="{{ static_css_dropdown }}">
-  {% endif %}
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
 
-  <link rel="stylesheet" type="text/css" href="{{ static_css_element_ui_index }}">
+        /* Navigation */
+        .navbar-modern {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1d4ed8 100%);
+            box-shadow: var(--shadow-lg);
+            padding: 1rem 0;
+        }
 
-  <!-- <script async defer src="https://buttons.github.io/buttons.js"></script> -->
-  <script type="text/javascript" src="{{ static_js_github_buttons }}"></script>
-  <link rel="icon" type="image/x-icon" href="{{ static_icon }}" />
-  <link rel="shortcut icon" type="image/x-icon" href="{{ static_icon_shortcut }}" />
-  <link rel="apple-touch-icon" href="{{ static_icon_apple_touch }}" />
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white !important;
+        }
 
-  <style type="text/css">
-  .skip-node {
-    margin-top: 0;
-    top: 15px;
-  }
+        .navbar-nav .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            margin: 0 0.5rem;
+            padding: 0.5rem 1rem !important;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
 
-  .collapse li{
-    list-style: circle; /* disc */
-    margin: 0 8px;
-  }
+        .navbar-nav .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white !important;
+        }
 
-  .el-table .cell {
-    padding-left: 4px;
-    padding-right: 4px;
-  }
-  .el-table {margin-bottom: 5px;}
-  </style>
+        .navbar-nav .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white !important;
+        }
 
-  <script type="text/javascript" src="{{ static_js_jquery_min }}"></script>
-  <script type="text/javascript" src="{{ static_js_common }}"></script>
-  <script type="text/javascript" src="{{ static_js_vue_min }}"></script>
-  <script type="text/javascript" src="{{ static_js_element_ui_index }}"></script>
-  {% block head %}{% endblock %}
+        /* Server Dropdown */
+        .server-dropdown {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+        }
+
+        .server-dropdown:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        }
+
+        /* Cards */
+        .card-modern {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .card-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-header-modern {
+            background: var(--light-color);
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+            padding: 1.25rem 1.5rem;
+        }
+
+        /* Buttons */
+        .btn-modern {
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 0.625rem 1.25rem;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-modern:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary-modern {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1d4ed8 100%);
+            color: white;
+        }
+
+        .btn-primary-modern:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            color: white;
+        }
+
+        /* Status badges */
+        .status-badge {
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .status-offline {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        /* Sidebar */
+        .sidebar-modern {
+            background: white;
+            box-shadow: var(--shadow);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            height: fit-content;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: var(--secondary-color);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .sidebar-nav a:hover {
+            background-color: var(--light-color);
+            color: var(--primary-color);
+        }
+
+        .sidebar-nav a.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .sidebar-nav i {
+            margin-right: 0.75rem;
+            width: 1.25rem;
+            text-align: center;
+        }
+
+        /* Main content */
+        .main-content {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            min-height: calc(100vh - 200px);
+        }
+
+        /* Footer */
+        .footer-modern {
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            padding: 1.5rem 0;
+            margin-top: 3rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar-nav {
+                margin-top: 1rem;
+            }
+            
+            .main-content {
+                padding: 1rem;
+                margin-top: 1rem;
+            }
+            
+            .sidebar-modern {
+                margin-bottom: 1rem;
+            }
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid #f3f4f6;
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Utility classes */
+        .text-gradient {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1d4ed8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
 </head>
-
-
 <body>
-<nav>
-  <a class="title" target="_blank" href="{{ GITHUB_URL }}">ScrapydWeb</a>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-modern">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-spider me-2"></i>
+                ScrapyDash
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/1/servers/">
+                            <i class="fas fa-server me-1"></i>Servers
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/1/jobs/">
+                            <i class="fas fa-tasks me-1"></i>Jobs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/1/schedule/">
+                            <i class="fas fa-rocket me-1"></i>Schedule
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/1/deploy/">
+                            <i class="fas fa-upload me-1"></i>Deploy
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="advancedDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-cogs me-1"></i>Advanced
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/1/dashboard/"><i class="fas fa-chart-line me-2"></i>Dashboard</a></li>
+                            <li><a class="dropdown-item" href="/1/spiders/"><i class="fas fa-spider me-2"></i>Spider Management</a></li>
+                            <li><a class="dropdown-item" href="/1/reports/"><i class="fas fa-chart-bar me-2"></i>Reports</a></li>
+                            <li><a class="dropdown-item" href="/1/analytics/"><i class="fas fa-analytics me-2"></i>Analytics</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="/1/users/"><i class="fas fa-users me-2"></i>User Management</a></li>
+                            <li><a class="dropdown-item" href="/1/git/"><i class="fab fa-git-alt me-2"></i>Git Integration</a></li>
+                        </ul>
+                    </li>
+                </ul>
+                
+                <div class="d-flex align-items-center">
+                    {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
+                    <select class="form-select server-dropdown me-3" style="width: auto;">
+                        {% for server in SCRAPYD_SERVERS %}
+                        <option value="{{ loop.index }}" {% if loop.index == node %}selected{% endif %}>
+                            [{{ loop.index }}] {{ server }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {% endif %}
+                    
+                    <span class="status-badge status-online">
+                        <i class="fas fa-circle me-1"></i>Online
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
 
-  <div class="dropdown">
-    {% if g.IS_MOBILE %}
-    <a class="dropbtn" onclick="handleDropdown();">
-    {% else %}
-    <a class="dropbtn">
-    {% endif %}
-      <span>{{ SCRAPYD_SERVERS[node-1] }}</span>
-      <svg class="icon anchor" aria-hidden="true">
-        <use xlink:href="#icon-down"></use>
-      </svg>
-    </a>
-    <div class="dropdown-content-wrap">
-      <div class="dropdown-content">
-      {% for SCRAPYD_SERVER in SCRAPYD_SERVERS %}
-        {% if SCRAPYD_SERVERS_GROUPS[loop.index0] and loop.changed(SCRAPYD_SERVERS_GROUPS[loop.index0]) %}
-        <div> --- {{ SCRAPYD_SERVERS_GROUPS[loop.index0] }} --- </div>
-        {% endif %}
-
-        <a href="{{ g.url_jobs_list[loop.index0] }}"
-
-        {% if loop.index == node %}
-        style="color: #409EFF; font-weight: 700;"
-        {% endif %}
-
-        onclick="showLoader();">
-        [{{ loop.index }}] {{ SCRAPYD_SERVER }}
-        </a>
-      {% endfor %}
-      </div>
+    <!-- Main Content -->
+    <div class="container-fluid px-4 py-4">
+        {% block content %}{% endblock %}
     </div>
-  </div>
 
-{% if SCRAPYD_SERVERS_AMOUNT > 1 %}
-  <div class="switch-node">
-    <a href="javascript:;" onclick="switchNode(-1);">&laquo;</a>
-    <span>{{ node }} / {{ SCRAPYD_SERVERS_AMOUNT }}</span>
-    <a href="javascript:;" onclick="switchNode(1);">&raquo;</a>
+    <!-- Footer -->
+    <footer class="footer-modern">
+        <div class="container-fluid px-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0 text-muted">
+                        ScrapyDash v{{ SCRAPYDASH_VERSION }} - 
+                        <a href="{{ GITHUB_URL }}" target="_blank" class="text-decoration-none">
+                            <i class="fab fa-github me-1"></i>GitHub
+                        </a>
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted">
+                        {% if user %}
+                        Logged in as <strong>{{ user }}</strong>
+                        {% else %}
+                        No authentication required
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
 
-    <label class="skip-node" title="skip unselected nodes in the Servers page">
-      <input id="skip_nodes_checkbox" type="checkbox">
-      <span class="slider round"></span>
-    </label>
-  </div>
-{% endif %}
-
-  <ul id="nav_daemonstatus">
-    <li><a target="_blank" class="request" href="{{ SCRAPYD_SERVERS_PUBLIC_URLS[node-1] or 'http://' + SCRAPYD_SERVERS[node-1] }}">
-        <svg class="icon" aria-hidden="true">
-          <use xlink:href="#icon-host"></use>
-        </svg>
-        <span id="nav_node_name"></span>
-      </a>
-    </li>
-    <li>
-      <svg class="icon" aria-hidden="true">
-        <use xlink:href="#icon-pending"></use>
-      </svg>
-      <span id="nav_pending"></span>
-    </li>
-    <li>
-      <svg class="icon" aria-hidden="true">
-        <use xlink:href="#icon-running"></use>
-      </svg>
-      <span id="nav_running"></span>
-    </li>
-    <li>
-      <svg class="icon" aria-hidden="true">
-        <use xlink:href="#icon-finished"></use>
-      </svg>
-      <span id="nav_finished"></span>
-    </li>
-  </ul>
-</nav>
-
-<main>
-  <aside>
-    <div>
-    <h3>Overview</h3>
-    <ul>
-      <li>
-        <a id="menu_servers" href="{{ g.url_menu_servers }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-servers"></use>
-          </svg>
-          <span>Servers</span>
-        </a>
-      </li>
-      <li>
-        <a id="menu_tasks" href="{{ g.url_menu_tasks }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-timer"></use>
-          </svg>
-          <span>Timer Tasks</span>
-        </a>
-      </li>
-    </ul>
-    </div>
-    <div>
-    <h3>Dashboard</h3>
-    <ul>
-      <li>
-        <a id="menu_jobs" href="{{ g.url_menu_jobs }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-jobs"></use>
-          </svg>
-          <span>Jobs</span>
-        </a>
-      </li>
-      <li>
-        <a id="menu_nodereports" href="{{ g.url_menu_nodereports }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-report"></use>
-          </svg>
-          <span>Node Reports</span>
-        </a>
-      </li>
-      {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
-      <li>
-        <a id="menu_clusterreports" href="{{ g.url_menu_clusterreports }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-reports"></use>
-          </svg>
-          <span>Cluster Reports</span>
-        </a>
-      </li>
-      {% endif %}
-    </ul>
-    </div>
-    <div>
-    <h3>Operations</h3>
-    <ul>
-      <li>
-        <a id="menu_deploy" href="{{ g.url_menu_deploy }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-upload"></use>
-          </svg>
-          <span>Deploy Project</span>
-        </a>
-      </li>
-      <li>
-        <a id="menu_schedule" href="{{ g.url_menu_schedule }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-run"></use>
-          </svg>
-          <span>Run Spider</span>
-        </a>
-      </li>
-    </ul>
-    </div>
-    <div>
-    <h3>Files</h3>
-    <ul>
-      <li>
-        <a id="menu_projects" href="{{ g.url_menu_projects }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-projects"></use>
-          </svg>
-          <span>Projects</span>
-        </a>
-      </li>
-      <li>
-        <a id="menu_logs" href="{{ g.url_menu_logs }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-logs"></use>
-          </svg>
-          <span>Logs</span>
-        </a>
-      </li>
-    {% if SHOW_SCRAPYD_ITEMS %}
-      <li>
-        <a id="menu_items" href="{{ g.url_menu_items }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-items"></use>
-          </svg>
-          <span>Items</span>
-        </a>
-      </li>
-    {% endif %}
-    </ul>
-    </div>
-    <div>
-    <h3>Utilities</h3>
-    <ul>
-      <li>
-        <a id="menu_sendtext" href="{{ g.url_menu_sendtext }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-send"></use>
-          </svg>
-          <span>Send Text</span>
-        </a>
-      </li>
-      <li>
-        <a id="menu_parse" href="{{ g.url_menu_parse }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-parse"></use>
-          </svg>
-          <span>Parse Log</span>
-        </a>
-      </li>
-    </ul>
-    </div>
-    <div>
-    <h3>System</h3>
-    <ul>
-      <li>
-        <a id="menu_settings" href="{{ g.url_menu_settings }}" onclick="showLoader();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-settings"></use>
-          </svg>
-          <span>Settings</span>
-        </a>
-      </li>
-      <li>
-        <a target="_blank" href="{{ g.url_menu_mobileui }}">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-mobile"></use>
-          </svg>
-          <span>Mobile UI</span>
-        </a>
-      </li>
-      {% if ENABLE_AUTH %}
-      <li>
-        <a href="javascript:;" onclick="logout();">
-          <svg class="icon" aria-hidden="true">
-            <use xlink:href="#icon-logout"></use>
-          </svg>
-          <span>Logout</span>
-        </a>
-      </li>
-      {% endif %}
-    </ul>
-    </div>
-    <div class="github">
-    <a id="scrapydash_version" class="request" href="https://pypi.org/project/scrapydash/" target="_blank">v{{ SCRAPYDASH_VERSION }}</a>
-    <a class="github-button" href="{{ GITHUB_URL.replace('/scrapydash', '') }}" aria-label="@EmanueleCannizzaro0 on GitHub">GitHub</a>
-    <div>
-    <!-- <ul id="links"> -->
-      <!-- <li id="scrapydash_version">v{{ SCRAPYDASH_VERSION }} DEV</li> -->
-      <!-- <li id="pypi"> -->
-        <!-- <a target="_blank" href="https://pypi.org/project/scrapydash/" > -->
-          <!-- <img src="https://img.shields.io/pypi/v/scrapydash.svg" alt="https://pypi.org/project/scrapydash/" /> -->
-        <!-- </a> -->
-      <!-- </li> -->
-      <!-- <li class="github"> -->
-        <!-- <a class="github-button" href="{{ GITHUB_URL }}/blob/master/HISTORY.md" aria-label="@EmanueleCannizzaro0 on GitHub">scrapydash</a> -->
-      <!-- </li> -->
-      <!-- <li class="github"> -->
-        <!-- <a class="github-button" href="{{ GITHUB_URL.replace('scrapydash', 'logparser') }}/blob/master/HISTORY.md" aria-label="@EmanueleCannizzaro0 on GitHub">logparser</a> -->
-      <!-- </li> -->
-      <!-- <li class="github"> -->
-        <!-- <a class="github-button" href="{{ GITHUB_URL.replace('scrapydash', 'scrapyd-cluster-on-heroku') }}" aria-label="@EmanueleCannizzaro0 on GitHub">scrapyd-cluster</a> -->
-      <!-- </li> -->
-      <!-- <li class="github"> -->
-        <!-- <a class="github-button" href="{{ GITHUB_URL.replace('/scrapydash', '') }}" aria-label="@EmanueleCannizzaro0 on GitHub">GitHub</a> -->
-      <!-- </li> -->
-    <!-- </ul> -->
-  </aside>
-
-  <div class="content-wrap">
-    <div id="content">
-      {% block loader %}
-      <div class="loader" style="display: none;" onclick="hideLoader();"></div>
-      {% endblock %}
-
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        <ul class="flashes">
-        {% if messages %}
-        {% for category, message in messages %}
-          <li class="{{ category }}">{{ message }}</li>
-        {% endfor %}
-        {% endif %}
-          <li id="logparser_stats" class="info" style="display: none;"></li>
-        </ul>
-      {% endwith %}
-
-      {% block body %}{% endblock %}
-    </div>
-  </div>
-</main>
-
-<script>
-var loading = false;
-var refresh_daemonstatus = true;  // Used in logout()
-var node = {{ node }};
-var node_total = {{ SCRAPYD_SERVERS_AMOUNT }};
-var url_daemonstatus = "{{ g.url_daemonstatus }}";
-
-
-$(function(){
-  {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
-  if (window.localStorage) {
-    var skipNodesUnselected = localStorage.getItem('skipNodesUnselected') || "false";
-    if (skipNodesUnselected == 'true') {
-      my$('#skip_nodes_checkbox').checked = true;
-    }
-  }
-  {% endif %}
-
-  // Update menu class according to url
-  var re_menu = location.pathname.match(/\/\d+\/(\w+)\//);
-  if (re_menu && my$('#menu_'+re_menu[1])) {
-    my$('#menu_' + re_menu[1]).classList.add('active')
-  } else {
-    re_menu = location.pathname.match(/\/\d+\/(\w+)\/(\w+)\//);
-    if (re_menu && my$('#menu_'+re_menu[1]+'_'+re_menu[2])) {
-      my$('#menu_' + re_menu[1] + '_' + re_menu[2]).classList.add('active')
-    }
-  }
-  {% if g.scheduler_state_paused %}
-    my$('#menu_tasks svg').style.color = 'red';
-  {% elif g.scheduler_state_running %}
-    my$('#menu_tasks svg').style.color = '#67c23a';
-  {% endif %}
-
-  refreshDaemonstatus(url_daemonstatus);
-
-})
-
-
-{% if DAEMONSTATUS_REFRESH_INTERVAL > 0 %}
-setInterval(function() {
-  if (refresh_daemonstatus == true) {
-    refreshDaemonstatus(url_daemonstatus);
-  }
-}, {{ DAEMONSTATUS_REFRESH_INTERVAL * 1000 }});
-{% endif %}
-
-
-{% if SCRAPYD_SERVERS_AMOUNT > 1 %}
-function switchNode(change) {
-  var target = node + change;
-  if (my$('#skip_nodes_checkbox').checked) {
-    if (window.localStorage) {
-      var nodesSelected = JSON.parse(localStorage.getItem('nodesSelected') || "[]");
-      if (nodesSelected.length == 0) {
-        my$('#skip_nodes_checkbox').checked = false;
-        localStorage.setItem('skipNodesUnselected', 'false');
-        alert("None of the nodes are selected in the Servers page");
-        return;
-      }
-      var minNodeSelected = Math.min.apply(null, nodesSelected);
-      var maxNodeSelected = Math.max.apply(null, nodesSelected);
-      if (target < minNodeSelected) {
-        if (nodesSelected.indexOf(node) == -1) {
-          target = minNodeSelected;
-        } else {
-          alert("Reaching the first selected node");
-          return;
-        }
-      } else if (target > maxNodeSelected) {
-        if (nodesSelected.indexOf(node) == -1) {
-          target = maxNodeSelected;
-        } else {
-          alert("Reaching the final selected node");
-          return;
-        }
-      } else {
-        var nodesSelectedFiltered = nodesSelected.filter(function (n) {
-          return change == 1 ? n >= target : n <= target;
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script>
+        // Add active class to current nav item
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
+            
+            navLinks.forEach(link => {
+                if (currentPath.includes(link.getAttribute('href'))) {
+                    link.classList.add('active');
+                }
+            });
         });
-        target = change == 1 ? Math.min.apply(null, nodesSelectedFiltered) : Math.max.apply(null, nodesSelectedFiltered);;
-      }
-    } else {
-      alert("Fail to read window.localStorage");
-    }
-  }
 
-  if (target < 1) {
-    alert("Reaching the first node");
-    return;
-  } else if (target > node_total) {
-    alert("Reaching the final node");
-    return;
-  }
-
-  location.href = location.pathname.replace(/\/\d+/, '/'+target) + location.search;
-  showLoader();
-}
-
-
-var skipNodesHandler = function() {
-  if (window.localStorage) {
-    var nodesSelected = JSON.parse(localStorage.getItem('nodesSelected') || "[]");
-    if (this.checked && nodesSelected.length == 0) {
-      //this.checked = !this.checked;
-      this.checked = false;
-      alert("None of the nodes are selected in the Servers page");
-    }
-    localStorage.setItem('skipNodesUnselected', this.checked ? 'true' : 'false');
-    console.log(localStorage);
-  } else {
-    alert("Fail to read window.localStorage");
-  }
-}
-my$('#skip_nodes_checkbox').onclick = skipNodesHandler;
-{% endif %}
-</script>
+        // Server dropdown change handler
+        const serverDropdown = document.querySelector('.server-dropdown');
+        if (serverDropdown) {
+            serverDropdown.addEventListener('change', function() {
+                const newNode = this.value;
+                const currentPath = window.location.pathname;
+                const newPath = currentPath.replace(/\/\d+\//, `/${newNode}/`);
+                window.location.href = newPath;
+            });
+        }
+    </script>
+    
+    {% block extra_scripts %}{% endblock %}
 </body>
 </html>
