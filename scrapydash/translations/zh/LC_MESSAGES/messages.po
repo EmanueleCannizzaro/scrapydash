@@ -1,0 +1,216 @@
+# ScrapyDash ZH Translation
+# Copyright (C) 2024 ScrapyDash
+# This file is distributed under the same license as the ScrapyDash project.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ScrapyDash 1.6.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 12:00+0000\n"
+"PO-Revision-Date: 2024-01-01 12:00+0000\n"
+"Last-Translator: ScrapyDash Team\n"
+"Language-Team: ZH <team@scrapydash.org>\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: ScrapyDash i18n\n"
+
+msgid "Dashboard"
+msgstr "仪表板"
+
+msgid "Jobs"
+msgstr "作业"
+
+msgid "Spiders"
+msgstr "爬虫"
+
+msgid "Logs"
+msgstr "日志"
+
+msgid "Deploy"
+msgstr "部署"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Reports"
+msgstr "报告"
+
+msgid "Analytics"
+msgstr "分析"
+
+msgid "Users"
+msgstr "用户"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "English"
+msgstr "英语"
+
+msgid "Italian"
+msgstr "意大利语"
+
+msgid "Spanish"
+msgstr "西班牙语"
+
+msgid "French"
+msgstr "法语"
+
+msgid "German"
+msgstr "德语"
+
+msgid "Chinese"
+msgstr "中文"
+
+msgid "Japanese"
+msgstr "日语"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Finished"
+msgstr "已完成"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Pending"
+msgstr "等待中"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "View"
+msgstr "查看"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Next"
+msgstr "下一个"
+
+msgid "Previous"
+msgstr "上一个"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Project"
+msgstr "项目"
+
+msgid "Spider"
+msgstr "爬虫"
+
+msgid "Node"
+msgstr "节点"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Duration"
+msgstr "持续时间"
+
+msgid "Items"
+msgstr "项目"
+
+msgid "Errors"
+msgstr "错误"
+
+msgid "Warnings"
+msgstr "警告"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "Performance"
+msgstr "性能"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Network"
+msgstr "网络"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Total"
+msgstr "总计"
+
+msgid "Average"
+msgstr "平均"
+
+msgid "Maximum"
+msgstr "最大"
+
+msgid "Minimum"
+msgstr "最小"
+
+msgid "Count"
+msgstr "计数"
+
+msgid "Success Rate"
+msgstr "成功率"
+
+msgid "Error Rate"
+msgstr "错误率"
+
+msgid "Load More"
+msgstr "加载更多"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Auto Refresh"
+msgstr "自动刷新"
+
+msgid "Real Time"
+msgstr "实时"
+
+msgid "Last Updated"
+msgstr "最后更新"
+

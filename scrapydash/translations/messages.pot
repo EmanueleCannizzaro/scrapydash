@@ -1,0 +1,216 @@
+# ScrapyDash Translation Template
+# Copyright (C) 2024 ScrapyDash
+# This file is distributed under the same license as the ScrapyDash project.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ScrapyDash 1.6.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 12:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: ScrapyDash i18n\n"
+
+# Common UI strings
+msgid "Dashboard"
+msgstr ""
+
+msgid "Jobs"
+msgstr ""
+
+msgid "Spiders"
+msgstr ""
+
+msgid "Logs"
+msgstr ""
+
+msgid "Deploy"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Reports"
+msgstr ""
+
+msgid "Analytics"
+msgstr ""
+
+msgid "Users"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "English"
+msgstr ""
+
+msgid "Italian"
+msgstr ""
+
+msgid "Spanish"
+msgstr ""
+
+msgid "French"
+msgstr ""
+
+msgid "German"
+msgstr ""
+
+msgid "Chinese"
+msgstr ""
+
+msgid "Japanese"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Finished"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "View"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid "Project"
+msgstr ""
+
+msgid "Spider"
+msgstr ""
+
+msgid "Node"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "Items"
+msgstr ""
+
+msgid "Errors"
+msgstr ""
+
+msgid "Warnings"
+msgstr ""
+
+msgid "Log"
+msgstr ""
+
+msgid "Performance"
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "CPU"
+msgstr ""
+
+msgid "Network"
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Average"
+msgstr ""
+
+msgid "Maximum"
+msgstr ""
+
+msgid "Minimum"
+msgstr ""
+
+msgid "Count"
+msgstr ""
+
+msgid "Success Rate"
+msgstr ""
+
+msgid "Error Rate"
+msgstr ""
+
+msgid "Load More"
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Auto Refresh"
+msgstr ""
+
+msgid "Real Time"
+msgstr ""
+
+msgid "Last Updated"
+msgstr ""

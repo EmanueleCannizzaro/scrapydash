@@ -1,0 +1,216 @@
+# ScrapyDash FR Translation
+# Copyright (C) 2024 ScrapyDash
+# This file is distributed under the same license as the ScrapyDash project.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ScrapyDash 1.6.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 12:00+0000\n"
+"PO-Revision-Date: 2024-01-01 12:00+0000\n"
+"Last-Translator: ScrapyDash Team\n"
+"Language-Team: FR <team@scrapydash.org>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: ScrapyDash i18n\n"
+
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+msgid "Jobs"
+msgstr "Tâches"
+
+msgid "Spiders"
+msgstr "Araignées"
+
+msgid "Logs"
+msgstr "Journaux"
+
+msgid "Deploy"
+msgstr "Déployer"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Reports"
+msgstr "Rapports"
+
+msgid "Analytics"
+msgstr "Analyses"
+
+msgid "Users"
+msgstr "Utilisateurs"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "English"
+msgstr "Anglais"
+
+msgid "Italian"
+msgstr "Italien"
+
+msgid "Spanish"
+msgstr "Espagnol"
+
+msgid "French"
+msgstr "Français"
+
+msgid "German"
+msgstr "Allemand"
+
+msgid "Chinese"
+msgstr "Chinois"
+
+msgid "Japanese"
+msgstr "Japonais"
+
+msgid "Running"
+msgstr "En cours"
+
+msgid "Finished"
+msgstr "Terminé"
+
+msgid "Failed"
+msgstr "Échoué"
+
+msgid "Pending"
+msgstr "En attente"
+
+msgid "Start"
+msgstr "Démarrer"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "View"
+msgstr "Afficher"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "Previous"
+msgstr "Précédent"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Filter"
+msgstr "Filtrer"
+
+msgid "Export"
+msgstr "Exporter"
+
+msgid "Import"
+msgstr "Importer"
+
+msgid "Download"
+msgstr "Télécharger"
+
+msgid "Upload"
+msgstr "Téléverser"
+
+msgid "Project"
+msgstr "Projet"
+
+msgid "Spider"
+msgstr "Araignée"
+
+msgid "Node"
+msgstr "Nœud"
+
+msgid "Status"
+msgstr "Statut"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "Items"
+msgstr "Éléments"
+
+msgid "Errors"
+msgstr "Erreurs"
+
+msgid "Warnings"
+msgstr "Avertissements"
+
+msgid "Log"
+msgstr "Journal"
+
+msgid "Performance"
+msgstr "Performance"
+
+msgid "Memory"
+msgstr "Mémoire"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Network"
+msgstr "Réseau"
+
+msgid "Time"
+msgstr "Temps"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Average"
+msgstr "Moyenne"
+
+msgid "Maximum"
+msgstr "Maximum"
+
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "Count"
+msgstr "Compter"
+
+msgid "Success Rate"
+msgstr "Taux de réussite"
+
+msgid "Error Rate"
+msgstr "Taux d'erreur"
+
+msgid "Load More"
+msgstr "Charger plus"
+
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Auto Refresh"
+msgstr "Actualisation automatique"
+
+msgid "Real Time"
+msgstr "Temps réel"
+
+msgid "Last Updated"
+msgstr "Dernière mise à jour"
+

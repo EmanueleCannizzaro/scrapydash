@@ -6,16 +6,18 @@ import os
 import uvicorn
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
 
-from .routers import api, system
-from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings, enhanced_logs, performance_monitoring, data_pipeline
+from .routers import api, system, i18n
+from .routers import enhanced_jobs, analytics, health, websocket, cluster_health, spider_management, dashboard, reporting, user_management, deploy, advanced_jobs, advanced_settings, enhanced_logs, performance_monitoring, data_pipeline, code_editor, git_integration
 from .auth import get_current_user_optional
 from .scheduler import scheduler_manager
+from .database import get_db, init_db
 from .__version__ import __description__, __version__
 
 
@@ -25,6 +27,14 @@ async def lifespan(app: FastAPI):
     """FastAPI lifespan context manager"""
     # Startup
     print(f"Starting ScrapyDash FastAPI v{__version__}")
+
+    # Initialize database
+    try:
+        init_db()
+        print("Database initialized successfully")
+    except Exception as e:
+        print(f"Warning: Could not initialize database: {e}")
+
     try:
         scheduler_manager.start()
         print("Scheduler started successfully")
@@ -73,6 +83,28 @@ async def lifespan(app: FastAPI):
 
     except Exception as e:
         print(f"Warning: Could not start data processing pipeline: {e}")
+
+    # Initialize code manager for Spider Code Editor
+    try:
+        from .routers.code_editor import initialize_code_manager
+        import os
+
+        # Get code editor configuration from environment or defaults
+        editor_config = {
+            'storage_backend': os.getenv('CODE_EDITOR_STORAGE_BACKEND', 'local'),
+            'local_path': os.getenv('CODE_EDITOR_LOCAL_PATH', './projects'),
+            's3_endpoint_url': os.getenv('CODE_EDITOR_S3_ENDPOINT_URL', None),
+            's3_bucket_name': os.getenv('CODE_EDITOR_S3_BUCKET_NAME', None),
+            's3_access_key': os.getenv('CODE_EDITOR_S3_ACCESS_KEY', None),
+            's3_secret_key': os.getenv('CODE_EDITOR_S3_SECRET_KEY', None),
+            's3_region': os.getenv('CODE_EDITOR_S3_REGION', 'us-east-1'),
+        }
+
+        await initialize_code_manager(editor_config)
+        print("Spider Code Editor initialized successfully")
+
+    except Exception as e:
+        print(f"Warning: Could not initialize code editor: {e}")
 
     # Initialize and start cluster monitoring
     try:
@@ -171,7 +203,7 @@ def create_app(test_config=None):
     )
     
     # Setup templates
-    template_path = "scrapydash/templates" # os.path.join(os.path.dirname(__file__), "templates")
+    template_path = os.path.join(os.path.dirname(__file__), "templates")
     templates = Jinja2Templates(directory=template_path)
     
     # Flask 'g' compatibility class
@@ -206,12 +238,32 @@ def create_app(test_config=None):
             return f'{base_url}?{query}' if query else base_url
         return base_url
     
+    # Setup internationalization
+    from .i18n import setup_i18n, get_i18n, get_locale_from_request, translate
+
+    i18n_service = setup_i18n(app)
+
+    # Add i18n functions to Jinja2 globals
+    def get_current_locale(request: Request = None):
+        """Get current locale for templates"""
+        if request:
+            return get_locale_from_request(request)
+        return "en"
+
+    def _(message: str, request: Request = None):
+        """Translation function for templates"""
+        locale = get_current_locale(request) if request else "en"
+        return translate(message, locale)
+
     # Add functions to Jinja2 globals
     templates.env.globals['get_flashed_messages'] = get_flashed_messages
     templates.env.globals['url_for'] = url_for
+    templates.env.globals['_'] = _
+    templates.env.globals['get_current_locale'] = get_current_locale
+    templates.env.globals['get_supported_languages'] = i18n_service.get_language_choices
     
     # Setup static files
-    static_path = "scrapydash/static" # os.path.join(os.path.dirname(__file__), "static")
+    static_path = os.path.join(os.path.dirname(__file__), "static")
     if os.path.exists(static_path):
         app.mount("/static", StaticFiles(directory=static_path), name="static")
     
@@ -263,6 +315,7 @@ def create_app(test_config=None):
     # Include routers
     app.include_router(api.router, prefix="/api")
     app.include_router(system.router, prefix="/system")
+    app.include_router(i18n.router)
     app.include_router(enhanced_jobs.router)
     app.include_router(analytics.router)
     app.include_router(health.router)
@@ -278,7 +331,9 @@ def create_app(test_config=None):
     app.include_router(enhanced_logs.router)
     app.include_router(performance_monitoring.router)
     app.include_router(data_pipeline.router)
-    
+    app.include_router(code_editor.router)
+    app.include_router(git_integration.router)
+
     # Root route
     @app.get("/", response_class=HTMLResponse)
     async def root(request: Request):
@@ -394,8 +449,64 @@ def create_app(test_config=None):
         })
     
     @app.get("/1/jobs/", response_class=HTMLResponse)
-    async def jobs_page(request: Request, user=get_current_user_optional):
-        """Jobs management page"""
+    async def jobs_page(
+        request: Request,
+        user=get_current_user_optional,
+        project: str = None,
+        status: str = None,
+        spider: str = None,
+        server: str = None,
+        page: int = 1,
+        sort_by: str = None,
+        sort_order: str = None,
+        db: Session = Depends(get_db)
+    ):
+        """Jobs management page with database persistence"""
+        from .services.job_service import JobService
+
+        # Initialize job service
+        job_service = JobService(db)
+
+        # Create sample jobs if none exist (development only)
+        job_service.create_sample_jobs()
+
+        # Get job statistics
+        job_stats = job_service.get_job_statistics()
+
+        # Get filters from query parameters
+        project_filter = request.query_params.get('project')
+        status_filter = request.query_params.get('status')
+        spider_filter = request.query_params.get('spider')
+        server_filter = request.query_params.get('server')
+        page_num = int(request.query_params.get('page', 1))
+        sort_by_param = request.query_params.get('sort_by')
+        sort_order_param = request.query_params.get('sort_order', 'desc')
+
+        # Calculate pagination
+        limit = 20
+        offset = (page_num - 1) * limit
+
+        # Get jobs with filters and sorting
+        jobs_list, total_count = job_service.get_jobs_with_filters(
+            project_filter=project_filter,
+            status_filter=status_filter,
+            spider_filter=spider_filter,
+            server_filter=server_filter,
+            sort_by=sort_by_param,
+            sort_order=sort_order_param,
+            limit=limit,
+            offset=offset
+        )
+
+        # Get available options for filters
+        available_projects = job_service.get_available_projects()
+        available_spiders = job_service.get_available_spiders()
+
+        # Calculate pagination info
+        total_pages = (total_count + limit - 1) // limit
+        has_prev = page_num > 1
+        has_next = page_num < total_pages
+
         g_context = FlaskG(
             IS_MOBILE=False,
             url_menu_servers="/1/servers/",
@@ -412,7 +523,7 @@ def create_app(test_config=None):
             url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],  # Jobs URLs for each server
             url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],  # Server URLs
         )
-        
+
         global_context = {
             "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
             "SCRAPYD_SERVERS_GROUPS": ["Group 1"],
@@ -423,8 +534,27 @@ def create_app(test_config=None):
             "SCRAPYDASH_VERSION": __version__,
             "DAEMONSTATUS_REFRESH_INTERVAL": 10,
             "node": 1,
+            # Jobs data
+            "jobs": jobs_list,
+            "job_stats": job_stats,
+            "available_projects": available_projects,
+            "available_spiders": available_spiders,
+            # Pagination
+            "total_count": total_count,
+            "page": page_num,
+            "total_pages": total_pages,
+            "has_prev": has_prev,
+            "has_next": has_next,
+            # Current filters
+            "current_project": project_filter,
+            "current_status": status_filter,
+            "current_spider": spider_filter,
+            "current_server": server_filter,
+            # Current sorting
+            "current_sort_by": sort_by_param,
+            "current_sort_order": sort_order_param,
         }
-        
+
         return templates.TemplateResponse("jobs.html", {
             "request": request,
             "user": user,
@@ -848,6 +978,53 @@ def create_app(test_config=None):
             **global_context
         })
 
+    @app.get("/1/editor/", response_class=HTMLResponse)
+    async def code_editor_page(request: Request, user=get_current_user_optional):
+        """Spider Code Editor page"""
+        # Flask compatibility context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_menu_servers="/1/servers/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_logs="/1/logs/",
+            url_menu_settings="/system/settings/",
+            url_menu_users="/1/users/",
+            url_menu_editor="/1/editor/",
+            url_jobs_list=["/1/jobs/", "/1/jobs/", "/1/jobs/"],
+            url_servers_list=["/1/servers/", "/1/servers/", "/1/servers/"],
+        )
+
+        # Global context for code editor
+        global_context = {
+            "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1", "Group 1", "Group 1"],
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "ENABLE_AUTH": False,
+            "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "node": 1,
+            "title": "Spider Code Editor",
+            "api_base_url": "/api/v2",
+            "editor_settings": {
+                "theme": "vs-dark",
+                "fontSize": 14,
+                "tabSize": 4,
+                "autoSave": True,
+                "wordWrap": True
+            }
+        }
+
+        return templates.TemplateResponse("code_editor.html", {
+            "request": request,
+            "user": user,
+            "g": g_context,
+            **global_context
+        })
+
     @app.get("/1/analytics/", response_class=HTMLResponse)
     async def analytics_page(request: Request, user=get_current_user_optional):
         """Advanced Analytics Engine interface"""
@@ -896,6 +1073,64 @@ def create_app(test_config=None):
         }
 
         return templates.TemplateResponse("analytics.html", {
+            "request": request,
+            "user": user,
+            "g": g_context,
+            **global_context
+        })
+
+    @app.get("/1/git/", response_class=HTMLResponse)
+    async def git_integration_page(request: Request, user=get_current_user_optional):
+        """Git Integration interface for CI/CD workflows"""
+        # Create Flask 'g' compatibility context
+        g_context = FlaskG(
+            IS_MOBILE=False,
+            url_jobs_list=[f"/{i}/jobs/" for i in range(1, 6)],
+            url_menu_servers="/1/servers/",
+            url_menu_tasks="/1/tasks/",
+            url_menu_jobs="/1/jobs/",
+            url_menu_nodereports="/1/reports/",
+            url_menu_clusterreports="/1/cluster/reports/",
+            url_menu_deploy="/1/deploy/",
+            url_menu_schedule="/1/schedule/",
+            url_menu_projects="/1/projects/",
+            url_menu_logs="/1/logs/",
+            url_menu_items="/1/items/",
+            url_menu_sendtext="/1/sendtext/",
+            url_menu_parse="/1/parse/",
+            url_menu_settings="/system/settings/",
+            url_menu_mobileui="/1/mobileui/",
+            # Phase 2, 4 & 5 menu links
+            url_menu_dashboard="/1/dashboard/",
+            url_menu_spiders="/1/spiders/",
+            url_menu_reports="/1/reports/",
+            url_menu_users="/1/users/",
+            url_menu_analytics="/1/analytics/",
+            url_menu_git="/1/git/",  # Phase 5 Git integration
+            url_daemonstatus="/api/daemonstatus/",
+            scheduler_state_paused=False,
+            scheduler_state_running=True,
+        )
+
+        global_context = {
+            "GITHUB_URL": "https://github.com/EmanueleCannizzaro0/scrapydash",
+            "SCRAPYD_SERVERS_GROUPS": ["Group 1"],
+            "SCRAPYD_SERVERS_AMOUNT": 3,
+            "SCRAPYD_SERVERS": ["127.0.0.1:6800", "127.0.0.1:6801", "127.0.0.1:6802"],
+            "SCRAPYD_SERVERS_PUBLIC_URLS": ["", "", ""],
+            "ENABLE_AUTH": False,
+            "SCRAPYDASH_VERSION": __version__,
+            "DAEMONSTATUS_REFRESH_INTERVAL": 10,
+            "api_base_url": "/api/v2",
+            "git_providers": ["github", "gitlab", "bitbucket"],
+            "webhook_base_url": "http://localhost:8000/api/v2/git/webhooks",
+            "static_css_multinode": "/static/v160/multinode.css",
+            "static_css_style": "/static/v160/style.css",
+            "static_js_multinode": "/static/v160/multinode.js",
+            "static_js_common": "/static/v160/common.js"
+        }
+
+        return templates.TemplateResponse("git_integration.html", {
             "request": request,
             "user": user,
             "g": g_context,

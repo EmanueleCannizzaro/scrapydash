@@ -1,0 +1,216 @@
+# ScrapyDash JA Translation
+# Copyright (C) 2024 ScrapyDash
+# This file is distributed under the same license as the ScrapyDash project.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ScrapyDash 1.6.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 12:00+0000\n"
+"PO-Revision-Date: 2024-01-01 12:00+0000\n"
+"Last-Translator: ScrapyDash Team\n"
+"Language-Team: JA <team@scrapydash.org>\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: ScrapyDash i18n\n"
+
+msgid "Dashboard"
+msgstr "ダッシュボード"
+
+msgid "Jobs"
+msgstr "ジョブ"
+
+msgid "Spiders"
+msgstr "スパイダー"
+
+msgid "Logs"
+msgstr "ログ"
+
+msgid "Deploy"
+msgstr "デプロイ"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Reports"
+msgstr "レポート"
+
+msgid "Analytics"
+msgstr "分析"
+
+msgid "Users"
+msgstr "ユーザー"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "English"
+msgstr "英語"
+
+msgid "Italian"
+msgstr "イタリア語"
+
+msgid "Spanish"
+msgstr "スペイン語"
+
+msgid "French"
+msgstr "フランス語"
+
+msgid "German"
+msgstr "ドイツ語"
+
+msgid "Chinese"
+msgstr "中国語"
+
+msgid "Japanese"
+msgstr "日本語"
+
+msgid "Running"
+msgstr "実行中"
+
+msgid "Finished"
+msgstr "完了"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "Pending"
+msgstr "待機中"
+
+msgid "Start"
+msgstr "開始"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "View"
+msgstr "表示"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Previous"
+msgstr "前へ"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Filter"
+msgstr "フィルター"
+
+msgid "Export"
+msgstr "エクスポート"
+
+msgid "Import"
+msgstr "インポート"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Upload"
+msgstr "アップロード"
+
+msgid "Project"
+msgstr "プロジェクト"
+
+msgid "Spider"
+msgstr "スパイダー"
+
+msgid "Node"
+msgstr "ノード"
+
+msgid "Status"
+msgstr "ステータス"
+
+msgid "Duration"
+msgstr "期間"
+
+msgid "Items"
+msgstr "アイテム"
+
+msgid "Errors"
+msgstr "エラー"
+
+msgid "Warnings"
+msgstr "警告"
+
+msgid "Log"
+msgstr "ログ"
+
+msgid "Performance"
+msgstr "パフォーマンス"
+
+msgid "Memory"
+msgstr "メモリ"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Network"
+msgstr "ネットワーク"
+
+msgid "Time"
+msgstr "時間"
+
+msgid "Date"
+msgstr "日付"
+
+msgid "Size"
+msgstr "サイズ"
+
+msgid "Total"
+msgstr "合計"
+
+msgid "Average"
+msgstr "平均"
+
+msgid "Maximum"
+msgstr "最大"
+
+msgid "Minimum"
+msgstr "最小"
+
+msgid "Count"
+msgstr "カウント"
+
+msgid "Success Rate"
+msgstr "成功率"
+
+msgid "Error Rate"
+msgstr "エラー率"
+
+msgid "Load More"
+msgstr "もっと読み込む"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Auto Refresh"
+msgstr "自動更新"
+
+msgid "Real Time"
+msgstr "リアルタイム"
+
+msgid "Last Updated"
+msgstr "最終更新"
+
